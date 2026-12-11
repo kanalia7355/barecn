@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ui.kitze — Zero-React Basecoat + Tailwind v4 Prototype</title>
-  <link rel="stylesheet" href="./demo.min.css" />
+  <title>ui.kitze — Basecoat + Zero-React Playground</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='ui-monospace,monospace' font-size='16' font-weight='700' fill='%23fafafa'%3Ek%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/demo.min.css" />
   <script>
     (function () {
       try {
@@ -14,84 +15,148 @@
       } catch (e) {}
     })();
   </script>
+  <style>
+    .code-panel pre {
+      margin: 0;
+      padding: 0.75rem 0.875rem;
+      overflow-x: auto;
+      font-size: 0.75rem;
+      line-height: 1.55;
+      border-radius: var(--radius-md);
+      background: var(--muted);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .code-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .code-tab-group {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      background: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .code-tab-btn {
+      padding: 0.2rem 0.5rem;
+      border: 0;
+      border-radius: calc(var(--radius-sm) - 2px);
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      cursor: pointer;
+    }
+    .code-tab-btn[aria-selected="true"] {
+      background: var(--background);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+  </style>
 </head>
 <body class="min-h-screen bg-background text-foreground antialiased">
+  <!-- Sticky Header -->
   <header class="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-    <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-3.5">
-      <div class="flex items-center gap-3">
-        <span class="font-bold tracking-tight text-lg">ui.kitze</span>
-        <span class="badge-secondary">Basecoat + Zero React</span>
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/" class="font-bold tracking-tight text-base no-underline text-foreground">ui.kitze</a>
+        <span class="badge" data-variant="secondary">Basecoat</span>
+        <span class="badge font-mono text-[11px]" data-variant="outline" id="metric-js">JS 5.32 KB gz · 4.66 KB br</span>
+        <span class="badge font-mono text-[11px] hidden sm:inline-flex" data-variant="outline" id="metric-css">CSS 25.26 KB gz</span>
+        <span class="badge font-mono text-[11px] hidden md:inline-flex" data-variant="outline">0 React · 0 deps</span>
       </div>
-      <div class="flex items-center gap-3">
-        <button type="button" class="btn-outline btn-sm" data-kitze-open="spotlight">
-          Search <kbd class="kbd ml-2">⌘K</kbd>
+      <div class="flex items-center gap-2.5">
+        <button type="button" class="btn" data-variant="outline" data-size="sm" data-kitze-open="spotlight">
+          <span>Command</span>
+          <kbd class="kbd ml-1">⌘K</kbd>
         </button>
-        <kitze-theme-switch variant="slider"></kitze-theme-switch>
+        <button type="button" data-kitze-theme-switch data-variant="slider"></button>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-5xl space-y-10 px-6 py-10">
-    <!-- Hero -->
-    <section class="space-y-3">
-      <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
-        Zero-React <code class="font-mono text-2xl sm:text-3xl">ui.kitze</code> Primitives
-      </h1>
-      <p class="max-w-2xl text-muted-foreground">
-        Tailwind v4 + Basecoat CSS + native <code>&lt;dialog&gt;</code> + Popover API + tiny Custom Elements.
-        Zero React, zero Framer Motion, zero Radix, zero Vaul.
-      </p>
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <!-- Live Metrics Strip -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Bundle metrics">
+      <div class="rounded-lg border border-border bg-card px-4 py-3">
+        <div class="text-xs text-muted-foreground">kitze-ui.min.js</div>
+        <div class="mt-0.5 font-mono text-sm font-semibold" id="stat-js-gz">5.32 KB gz</div>
+        <div class="font-mono text-[11px] text-muted-foreground" id="stat-js-br">4.66 KB br · 17.03 KB raw</div>
+      </div>
+      <div class="rounded-lg border border-border bg-card px-4 py-3">
+        <div class="text-xs text-muted-foreground">kitze-ui.min.css</div>
+        <div class="mt-0.5 font-mono text-sm font-semibold" id="stat-css-gz">25.26 KB gz</div>
+        <div class="font-mono text-[11px] text-muted-foreground" id="stat-css-br">20.36 KB br · Tailwind + Basecoat</div>
+      </div>
+      <div class="rounded-lg border border-border bg-card px-4 py-3">
+        <div class="text-xs text-muted-foreground">Runtime Deps</div>
+        <div class="mt-0.5 font-mono text-sm font-semibold">0</div>
+        <div class="font-mono text-[11px] text-muted-foreground">No React, Radix, Vaul, Motion</div>
+      </div>
+      <div class="rounded-lg border border-border bg-card px-4 py-3">
+        <div class="text-xs text-muted-foreground">API Surface</div>
+        <div class="mt-0.5 font-mono text-sm font-semibold">data-kitze-*</div>
+        <div class="font-mono text-[11px] text-muted-foreground">+ &lt;kitze-*&gt; aliases · MutationObserver</div>
+      </div>
     </section>
 
-    <div class="grid gap-6 md:grid-cols-2">
+    <!-- Component Grid -->
+    <div class="grid gap-5 md:grid-cols-2">
       <!-- 1. ResponsiveDrawer -->
-      <section class="card">
+      <section class="card" data-demo-card="responsive-drawer">
         <header>
-          <h2>&lt;kitze-responsive-drawer&gt;</h2>
-          <p>One semantic HTML block: centered modal on desktop (&ge; 768px), swipe-to-dismiss bottom sheet on mobile (&lt; 768px).</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>ResponsiveDrawer</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-responsive-drawer</span>
+          </div>
+          <p>Centered modal (&ge; 768px) &amp; 1:1 swipe-to-dismiss bottom sheet (&lt; 768px).</p>
         </header>
         <section class="flex flex-wrap gap-2">
           <button type="button" class="btn" data-kitze-open="demo-responsive-drawer">
             Open ResponsiveDrawer
           </button>
-          <button type="button" class="btn-outline" data-kitze-open="demo-confirm-drawer">
-            Confirm Dialog
+          <button type="button" class="btn" data-variant="secondary" data-kitze-open="demo-mobile-sheet">
+            Preview as Mobile Sheet (swipe me!)
+          </button>
+          <button type="button" class="btn" data-variant="outline" data-kitze-open="demo-confirm-drawer">
+            Confirm (sm)
           </button>
         </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">data-force-mobile="true"</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
       </section>
 
-      <!-- 2. SegmentedControl -->
-      <section class="card">
+      <!-- 2. Dropdown Menu -->
+      <section class="card" data-demo-card="dropdown">
         <header>
-          <h2>&lt;kitze-segmented-control&gt;</h2>
-          <p>Gliding pill indicator, roving tabindex, keyboard arrows. Zero Framer Motion.</p>
-        </header>
-        <section class="space-y-3">
-          <kitze-segmented-control id="demo-seg">
-            <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>
-            <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>
-            <button type="button" role="tab" aria-selected="false" data-value="lifetime">Lifetime</button>
-          </kitze-segmented-control>
-          <p class="text-xs text-muted-foreground">Selected: <strong id="seg-output">monthly</strong></p>
-        </section>
-      </section>
-
-      <!-- 3. Dropdown + Inline Delete Confirmation -->
-      <section class="card">
-        <header>
-          <h2>&lt;kitze-dropdown&gt; + Inline Delete</h2>
-          <p>Native Popover API menu with Kitze’s two-step <em>Delete → Sure?</em> &amp; ⌘-click bypass.</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Dropdown Menu</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-dropdown</span>
+          </div>
+          <p>Native Popover API, 2-step <code>Delete → Sure?</code>, <code>⌘/Ctrl+click</code> bypass.</p>
         </header>
         <section class="flex flex-wrap items-center gap-3">
-          <kitze-dropdown>
-            <button type="button" class="btn-outline" data-popover-trigger aria-haspopup="menu" aria-expanded="false">
-              Actions ▾
+          <div data-kitze-dropdown>
+            <button type="button" class="btn" data-variant="outline" data-popover-trigger aria-haspopup="menu" aria-expanded="false">
+              <span>Actions</span>
+              <span aria-hidden="true">▾</span>
             </button>
             <div popover="auto" role="menu">
-              <button type="button" class="kitze-menu-item" role="menuitem" onclick="kitzeUI.toast({title:'Duplicated item', variant:'success'})">
+              <button type="button" class="kitze-menu-item" role="menuitem" onclick="kitzeUI.toast({title:'Duplicated item', category:'success'})">
                 <span>Duplicate</span><kbd class="kbd">⌘D</kbd>
               </button>
-              <button type="button" class="kitze-menu-item" role="menuitem" onclick="kitzeUI.toast({title:'Link copied to clipboard'})">
+              <button type="button" class="kitze-menu-item" role="menuitem" onclick="kitzeUI.toast({title:'Link copied', category:'info'})">
                 <span>Copy link</span><kbd class="kbd">⌘C</kbd>
               </button>
               <div class="kitze-menu-separator"></div>
@@ -99,163 +164,741 @@
                 <span>Delete item</span><kbd class="kbd">⌫</kbd>
               </button>
             </div>
-          </kitze-dropdown>
-
-          <kitze-popover>
-            <button type="button" class="btn-secondary" data-popover-trigger aria-expanded="false">
-              Popover Card
-            </button>
-            <div popover="auto" class="p-4 w-72 space-y-2">
-              <div class="font-semibold text-sm">Native Top-Layer Popover</div>
-              <p class="text-xs text-muted-foreground">Light-dismiss, Escape key, and zero z-index portals built right into the browser.</p>
-            </div>
-          </kitze-popover>
+          </div>
+          <span class="text-xs text-muted-foreground" id="dropdown-status">Hold ⌘/Ctrl + click Delete to bypass</span>
         </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">data-confirm-inline</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
       </section>
 
-      <!-- 4. Toasts + Theme Switches -->
-      <section class="card">
+      <!-- 3. Popover -->
+      <section class="card" data-demo-card="popover">
         <header>
-          <h2>Toasts &amp; Theme Switchers</h2>
-          <p>Imperative <code>kitzeUI.toast()</code> + pure-CSS twinkling-stars slider &amp; minimal toggle.</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Popover</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-popover</span>
+          </div>
+          <p>Top-layer popover with viewport flip &amp; embedded form.</p>
         </header>
-        <section class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn-outline btn-sm" onclick="kitzeUI.toast({title:'Saved changes', description:'Rendered with zero React.', variant:'success'})">
-            Success Toast
-          </button>
-          <button type="button" class="btn-destructive btn-sm" onclick="kitzeUI.toast({title:'Failed to sync', description:'Check connection and retry.', variant:'destructive'})">
-            Error Toast
-          </button>
-          <kitze-theme-switch variant="minimal"></kitze-theme-switch>
+        <section class="flex flex-wrap items-center gap-2.5">
+          <div data-kitze-popover data-align="start">
+            <button type="button" class="btn" data-variant="outline" data-popover-trigger aria-expanded="false">
+              Edit Webhook
+            </button>
+            <div popover="auto" class="w-72 p-4 space-y-3">
+              <div class="text-sm font-semibold">Webhook Endpoint</div>
+              <form class="space-y-2.5" onsubmit="event.preventDefault(); var v=this.querySelector('input').value; this.closest('[popover]').hidePopover(); kitzeUI.toast({title:'Webhook updated', description:v, category:'success'});">
+                <div class="space-y-1">
+                  <label class="label" for="pop-url">URL</label>
+                  <input id="pop-url" class="input" type="url" value="https://hooks.kitze.fyi/events" required />
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                  <button type="button" class="btn" data-variant="ghost" data-size="sm" data-kitze-close>Cancel</button>
+                  <button type="submit" class="btn" data-size="sm">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div data-kitze-popover data-align="end">
+            <button type="button" class="btn" data-variant="secondary" data-popover-trigger aria-expanded="false">
+              End-Aligned
+            </button>
+            <div popover="auto" class="w-60 p-3.5 space-y-1.5">
+              <div class="text-sm font-medium">Viewport-Aware</div>
+              <p class="text-xs text-muted-foreground">Flips above trigger when near bottom edge and clamps horizontally.</p>
+            </div>
+          </div>
         </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">data-align="start|end"</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
       </section>
 
-      <!-- 5. Accessible Tabs -->
-      <section class="card md:col-span-2">
+      <!-- 4. SegmentedControl -->
+      <section class="card" data-demo-card="segmented-control">
         <header>
-          <h2>&lt;kitze-tabs&gt; &amp; Native &lt;details&gt; Accordion</h2>
-          <p>ARIA tablist with keyboard navigation and zero-JS semantic accordions.</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>SegmentedControl</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-segmented-control</span>
+          </div>
+          <p>Gliding CSS-variable pill indicator &amp; roving tabindex.</p>
+        </header>
+        <section class="space-y-3">
+          <div data-kitze-segmented-control id="demo-seg">
+            <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>
+            <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>
+            <button type="button" role="tab" aria-selected="false" data-value="lifetime">Lifetime</button>
+          </div>
+          <div class="text-xs text-muted-foreground">
+            Selected: <code class="font-mono font-semibold text-foreground" id="seg-output">monthly</code>
+          </div>
+        </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">event: kitze:change</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
+      </section>
+
+      <!-- 5. Tabs -->
+      <section class="card" data-demo-card="tabs">
+        <header>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Tabs</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-tabs</span>
+          </div>
+          <p>ARIA tablist with Arrow, Home &amp; End keyboard navigation.</p>
+        </header>
+        <section>
+          <div data-kitze-tabs class="space-y-3">
+            <div role="tablist">
+              <button type="button" role="tab" aria-selected="true" data-tab="t-attr">Attributes</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="t-htmx">Dynamic DOM</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="t-tokens">Tokens</button>
+            </div>
+            <div role="tabpanel" data-panel="t-attr" class="rounded-md border border-border p-3 text-sm text-muted-foreground">
+              Plain HTML elements enhanced with <code>data-kitze-*</code> attributes. Optional <code>&lt;kitze-*&gt;</code> tags remain supported as aliases.
+            </div>
+            <div role="tabpanel" data-panel="t-htmx" hidden class="rounded-md border border-border p-3 text-sm text-muted-foreground">
+              <code>MutationObserver</code> watches inserted fragments so HTMX, Turbo, or <code>innerHTML</code> updates wire up automatically.
+            </div>
+            <div role="tabpanel" data-panel="t-tokens" hidden class="rounded-md border border-border p-3 text-sm text-muted-foreground">
+              Uses Basecoat Vega OKLCH tokens (<code>--background</code>, <code>--card</code>, <code>--border</code>, <code>--primary</code>).
+            </div>
+          </div>
+        </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">role="tablist"</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
+      </section>
+
+      <!-- 6. Command Palette -->
+      <section class="card" data-demo-card="command">
+        <header>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Command Palette</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-command</span>
+          </div>
+          <p><code>⌘K</code> / <code>Ctrl+K</code> native <code>&lt;dialog&gt;</code> spotlight with live filtering.</p>
+        </header>
+        <section class="flex flex-wrap items-center gap-3">
+          <button type="button" class="btn" data-variant="outline" data-kitze-open="spotlight">
+            <span>Open Command Palette</span>
+            <kbd class="kbd ml-1">⌘K</kbd>
+          </button>
+          <span class="text-xs text-muted-foreground">Arrows to navigate, Enter to run, Esc to close.</span>
+        </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">data-shortcut</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
+      </section>
+
+      <!-- 7. Toasts -->
+      <section class="card" data-demo-card="toasts">
+        <header>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Toasts</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">kitzeUI.toast()</span>
+          </div>
+          <p>Basecoat <code>.toaster</code> stack with hover expand &amp; action button.</p>
+        </header>
+        <section class="flex flex-wrap gap-2">
+          <button type="button" class="btn" data-variant="outline" data-size="sm" onclick="kitzeUI.toast({title:'Sync started', description:'Checking 3 repositories.', category:'info'})">
+            Info
+          </button>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" onclick="kitzeUI.toast({title:'Deployment live', description:'basecoat.kitze.fyi healthy.', category:'success'})">
+            Success
+          </button>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" onclick="kitzeUI.toast({title:'Rate limit at 85%', description:'Backoff enabled automatically.', category:'warning'})">
+            Warning
+          </button>
+          <button type="button" class="btn" data-variant="destructive" data-size="sm" onclick="kitzeUI.toast({title:'Request failed', description:'Upstream returned HTTP 502.', category:'error'})">
+            Error
+          </button>
+          <button type="button" class="btn" data-variant="secondary" data-size="sm" onclick="kitzeUI.toast({title:'Draft archived', description:'Moved to archive folder.', category:'info', action:{label:'Undo', onClick:function(){ kitzeUI.toast({title:'Draft restored', category:'success'}); }}})">
+            With Undo
+          </button>
+        </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">Basecoat .toaster</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
+      </section>
+
+      <!-- 8. Theme Switch -->
+      <section class="card" data-demo-card="theme-switch">
+        <header>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Theme Switch</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">data-kitze-theme-switch</span>
+          </div>
+          <p>Pure-CSS twinkling stars slider &amp; minimal icon toggle.</p>
+        </header>
+        <section class="flex flex-wrap items-center gap-5">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-kitze-theme-switch data-variant="slider"></button>
+            <span class="text-xs font-mono text-muted-foreground">slider</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-kitze-theme-switch data-variant="minimal"></button>
+            <span class="text-xs font-mono text-muted-foreground">minimal</span>
+          </div>
+          <span class="badge font-mono text-[11px]" data-variant="outline" id="theme-state">mode</span>
+        </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">data-variant="slider|minimal"</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
+      </section>
+
+      <!-- 9. Basecoat Pure-CSS Primitives -->
+      <section class="card md:col-span-2" data-demo-card="basecoat-primitives">
+        <header>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2>Basecoat Pure-CSS Primitives</h2>
+            <span class="badge font-mono text-[11px]" data-variant="secondary">0 KB JS</span>
+          </div>
+          <p>Buttons, badges, inputs, switches, checkboxes, accordion, alerts &amp; kbd styled purely by Basecoat CSS.</p>
         </header>
         <section class="grid gap-6 md:grid-cols-2">
-          <kitze-tabs class="space-y-3">
-            <div role="tablist">
-              <button type="button" role="tab" aria-selected="true" data-tab="t-overview">Overview</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="t-tokens">Tokens</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="t-dx">Server HTML DX</button>
+          <div class="space-y-4">
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-muted-foreground">Buttons</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="btn">Primary</button>
+                <button type="button" class="btn" data-variant="secondary">Secondary</button>
+                <button type="button" class="btn" data-variant="outline">Outline</button>
+                <button type="button" class="btn" data-variant="ghost">Ghost</button>
+                <button type="button" class="btn" data-variant="destructive">Destructive</button>
+              </div>
             </div>
-            <div role="tabpanel" data-panel="t-overview" class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-              Works identically in Go <code>html/template</code>, Laravel Blade, Rails ERB, or static HTML.
-            </div>
-            <div role="tabpanel" data-panel="t-tokens" hidden class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-              Shares exact OKLCH shadcn/Basecoat CSS custom properties (<code>--background</code>, <code>--card</code>, <code>--border</code>, <code>--primary</code>).
-            </div>
-            <div role="tabpanel" data-panel="t-dx" hidden class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
-              Zero hydration mismatch, zero <code>useMediaQuery</code> flash, instant First Paint.
-            </div>
-          </kitze-tabs>
 
-          <section class="accordion">
-            <details class="group border-b border-border" open>
-              <summary class="py-3 text-sm font-medium cursor-pointer">Does &lt;kitze-responsive-drawer&gt; trap focus?</summary>
-              <p class="pb-3 text-sm text-muted-foreground">Yes — <code>dialog.showModal()</code> natively enforces modal top-layer focus trapping, inert background, and Escape dismissal.</p>
-            </details>
-            <details class="group border-b border-border">
-              <summary class="py-3 text-sm font-medium cursor-pointer">How does mobile swipe-to-dismiss work?</summary>
-              <p class="pb-3 text-sm text-muted-foreground">Pointer events track finger movement 1:1 into <code>--drawer-swipe-y</code> and fade <code>::backdrop</code> via <code>--drawer-swipe-progress</code>.</p>
-            </details>
-          </section>
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-muted-foreground">Badges &amp; Kbd</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="badge">Default</span>
+                <span class="badge" data-variant="secondary">Secondary</span>
+                <span class="badge" data-variant="outline">Outline</span>
+                <span class="badge" data-variant="destructive">Destructive</span>
+                <kbd class="kbd">⌘</kbd>
+                <kbd class="kbd">K</kbd>
+                <kbd class="kbd">ESC</kbd>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="text-xs font-medium text-muted-foreground">Controls</div>
+              <input class="input" type="text" placeholder="Filter components..." aria-label="Filter components" />
+              <div class="flex flex-wrap items-center gap-5 pt-1">
+                <label class="label flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" class="input" role="switch" checked />
+                  <span>Auto-init observer</span>
+                </label>
+                <label class="label flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" class="input" checked />
+                  <span>Top-layer dialogs</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-muted-foreground">Alerts</div>
+              <div class="alert" role="status">
+                <strong>Zero hydration</strong>
+                <p>Server-rendered HTML works immediately without framework mount overhead.</p>
+              </div>
+              <div class="alert" data-variant="destructive" role="alert">
+                <strong>Destructive alert</strong>
+                <p>Styled via Basecoat <code>data-variant="destructive"</code>.</p>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-xs font-medium text-muted-foreground">Accordion (&lt;details&gt;)</div>
+              <section class="accordion">
+                <details open>
+                  <summary>Does ResponsiveDrawer trap focus?</summary>
+                  <p class="text-sm text-muted-foreground">Yes — native <code>dialog.showModal()</code> enforces top-layer focus trapping, inert background, and Escape dismissal.</p>
+                </details>
+                <details>
+                  <summary>How does mobile swipe-to-dismiss work?</summary>
+                  <p class="text-sm text-muted-foreground">Pointer events track drag 1:1 into <code>--drawer-swipe-y</code>, apply upward rubber-band resistance, and fade <code>::backdrop</code> via <code>--drawer-swipe-progress</code>.</p>
+                </details>
+              </section>
+            </div>
+          </div>
         </section>
+        <footer class="flex-col items-stretch gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-muted-foreground font-mono">basecoat-css/styles/vega</span>
+            <button type="button" class="btn" data-variant="ghost" data-size="xs" data-toggle-code>View HTML</button>
+          </div>
+          <div class="code-panel" hidden></div>
+        </footer>
       </section>
     </div>
   </main>
 
-  <!-- ResponsiveDrawer instance #1 -->
-  <kitze-responsive-drawer id="demo-responsive-drawer" size="md">
-    <dialog aria-labelledby="rd-title">
-      <div class="kitze-drawer-panel">
-        <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>
-        <header class="kitze-drawer-header">
-          <div>
-            <h2 id="rd-title" class="kitze-drawer-title">Quick Settings</h2>
-            <p class="kitze-drawer-desc">Centered modal on desktop, swipe-to-dismiss bottom sheet on mobile.</p>
-          </div>
-          <button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>
-        </header>
-        <div class="kitze-drawer-body space-y-4">
-          <div class="space-y-1.5">
-            <label class="label" for="rd-name">Workspace name</label>
-            <input id="rd-name" class="input" type="text" value="Kitze Labs" />
-          </div>
-          <div class="flex items-center justify-between rounded-lg border border-border p-3">
-            <div>
-              <div class="text-sm font-medium">Zero-React mode</div>
-              <div class="text-xs text-muted-foreground">Ship server HTML + Basecoat + Custom Elements.</div>
-            </div>
-            <input type="checkbox" class="input" role="switch" checked aria-label="Zero-React mode" />
-          </div>
+  <!-- 1A. ResponsiveDrawer (Desktop modal >= 768px, Mobile sheet < 768px) -->
+  <dialog id="demo-responsive-drawer" data-kitze-responsive-drawer data-size="md" aria-labelledby="rd-title">
+    <div class="kitze-drawer-panel">
+      <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>
+      <header class="kitze-drawer-header">
+        <div>
+          <h2 id="rd-title" class="kitze-drawer-title">Quick Settings</h2>
+          <p class="kitze-drawer-desc">Centered modal on desktop (&ge; 768px), bottom sheet on mobile (&lt; 768px).</p>
         </div>
-        <footer class="kitze-drawer-footer">
-          <button type="button" class="btn-outline" data-kitze-close>Cancel</button>
-          <button type="button" class="btn" data-kitze-close onclick="kitzeUI.toast({title:'Settings saved', variant:'success'})">Save changes</button>
-        </footer>
-      </div>
-    </dialog>
-  </kitze-responsive-drawer>
-
-  <!-- ResponsiveDrawer instance #2 (Confirm) -->
-  <kitze-responsive-drawer id="demo-confirm-drawer" size="sm">
-    <dialog aria-labelledby="cd-title">
-      <div class="kitze-drawer-panel">
-        <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>
-        <header class="kitze-drawer-header">
-          <div>
-            <h2 id="cd-title" class="kitze-drawer-title">Archive project?</h2>
-            <p class="kitze-drawer-desc">You can restore archived items at any time.</p>
-          </div>
-          <button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>
-        </header>
-        <footer class="kitze-drawer-footer">
-          <button type="button" class="btn-outline" data-kitze-close>Cancel</button>
-          <button type="button" class="btn-destructive" data-kitze-close onclick="kitzeUI.toast({title:'Project archived'})">Archive</button>
-        </footer>
-      </div>
-    </dialog>
-  </kitze-responsive-drawer>
-
-  <!-- Spotlight Command Palette -->
-  <kitze-command id="spotlight" shortcut>
-    <dialog aria-label="Command palette">
-      <div class="kitze-command-box">
-        <div class="kitze-command-input-wrap">
-          <span class="text-muted-foreground">⌘</span>
-          <input class="kitze-command-input" type="search" placeholder="Type a command or search..." autocomplete="off" />
-          <kbd class="kbd">ESC</kbd>
+        <button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>
+      </header>
+      <div class="kitze-drawer-body space-y-4">
+        <div class="space-y-1.5">
+          <label class="label" for="rd-name">Workspace name</label>
+          <input id="rd-name" class="input" type="text" value="Kitze Labs" />
         </div>
-        <div class="kitze-command-list">
-          <div class="kitze-command-group-label">Actions</div>
-          <button type="button" class="kitze-command-item" data-keywords="drawer modal sheet" onclick="kitzeUI.open('demo-responsive-drawer')">
+        <div class="flex items-center justify-between rounded-lg border border-border p-3">
+          <div>
+            <div class="text-sm font-medium">Auto-init MutationObserver</div>
+            <div class="text-xs text-muted-foreground">Enhance dynamically inserted HTMX/HTML fragments.</div>
+          </div>
+          <input type="checkbox" class="input" role="switch" checked aria-label="Auto-init MutationObserver" />
+        </div>
+      </div>
+      <footer class="kitze-drawer-footer">
+        <button type="button" class="btn" data-variant="outline" data-kitze-close>Cancel</button>
+        <button type="button" class="btn" data-kitze-close onclick="kitzeUI.toast({title:'Settings saved', category:'success'})">Save changes</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 1B. ResponsiveDrawer with data-force-mobile="true" (Always bottom sheet + swipeable on desktop!) -->
+  <dialog id="demo-mobile-sheet" data-kitze-responsive-drawer data-force-mobile="true" aria-labelledby="ms-title">
+    <div class="kitze-drawer-panel">
+      <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>
+      <header class="kitze-drawer-header">
+        <div>
+          <h2 id="ms-title" class="kitze-drawer-title">Mobile Bottom Sheet</h2>
+          <p class="kitze-drawer-desc">Drag handle or header down to dismiss, drag up for rubber-band resistance.</p>
+        </div>
+        <button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>
+      </header>
+      <div class="kitze-drawer-body space-y-3">
+        <div class="rounded-lg border border-border bg-muted/40 p-3 text-sm space-y-1">
+          <div class="font-medium">Gesture mechanics</div>
+          <ul class="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
+            <li>1:1 pointer tracking via <code>--drawer-swipe-y</code></li>
+            <li>Upward rubber-band damping (<code>dy * 0.18</code>)</li>
+            <li>Backdrop opacity synced to <code>--drawer-swipe-progress</code></li>
+            <li>Velocity flick or &gt;30% drag dismisses smoothly</li>
+          </ul>
+        </div>
+        <div class="flex items-center justify-between rounded-lg border border-border p-3">
+          <span class="text-sm">Push notifications</span>
+          <input type="checkbox" class="input" role="switch" checked aria-label="Push notifications" />
+        </div>
+      </div>
+      <footer class="kitze-drawer-footer">
+        <button type="button" class="btn" data-variant="outline" data-kitze-close>Close</button>
+        <button type="button" class="btn" data-kitze-close onclick="kitzeUI.toast({title:'Sheet confirmed', category:'success'})">Confirm</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 1C. Confirm ResponsiveDrawer (sm) -->
+  <dialog id="demo-confirm-drawer" data-kitze-responsive-drawer data-size="sm" aria-labelledby="cd-title">
+    <div class="kitze-drawer-panel">
+      <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>
+      <header class="kitze-drawer-header">
+        <div>
+          <h2 id="cd-title" class="kitze-drawer-title">Archive project?</h2>
+          <p class="kitze-drawer-desc">Archived projects can be restored at any time.</p>
+        </div>
+        <button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>
+      </header>
+      <footer class="kitze-drawer-footer">
+        <button type="button" class="btn" data-variant="outline" data-kitze-close>Cancel</button>
+        <button type="button" class="btn" data-variant="destructive" data-kitze-close onclick="kitzeUI.toast({title:'Project archived', category:'warning', action:{label:'Undo', onClick:function(){ kitzeUI.toast({title:'Project restored', category:'success'}); }}})">Archive</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 6. Spotlight Command Palette -->
+  <dialog id="spotlight" data-kitze-command data-shortcut aria-label="Command palette">
+    <div class="kitze-command-box">
+      <div class="kitze-command-input-wrap">
+        <span class="text-muted-foreground" aria-hidden="true">⌘</span>
+        <input class="kitze-command-input" type="search" placeholder="Search actions..." autocomplete="off" />
+        <kbd class="kbd">ESC</kbd>
+      </div>
+      <div class="kitze-command-list">
+        <div class="kitze-command-group">
+          <div class="kitze-command-group-label">Overlays</div>
+          <button type="button" class="kitze-command-item" data-keywords="drawer modal dialog" onclick="kitzeUI.open('demo-responsive-drawer')">
             <span>Open ResponsiveDrawer</span><kbd class="kbd">↵</kbd>
           </button>
-          <button type="button" class="kitze-command-item" data-keywords="dark light theme color" onclick="kitzeUI.toggleTheme()">
+          <button type="button" class="kitze-command-item" data-keywords="mobile sheet swipe bottom" onclick="kitzeUI.open('demo-mobile-sheet')">
+            <span>Preview Mobile Sheet (swipeable)</span><kbd class="kbd">S</kbd>
+          </button>
+        </div>
+        <div class="kitze-command-group">
+          <div class="kitze-command-group-label">Actions</div>
+          <button type="button" class="kitze-command-item" data-keywords="dark light theme color mode" onclick="kitzeUI.toggleTheme()">
             <span>Toggle Dark / Light Theme</span><kbd class="kbd">T</kbd>
           </button>
-          <button type="button" class="kitze-command-item" data-keywords="notification alert toast" onclick="kitzeUI.toast({title:'Hello from Command Palette!', variant:'success'})">
-            <span>Fire Demo Toast</span><kbd class="kbd">!</kbd>
+          <button type="button" class="kitze-command-item" data-keywords="toast notification success" onclick="kitzeUI.toast({title:'Triggered from ⌘K', category:'success'})">
+            <span>Fire Success Toast</span><kbd class="kbd">!</kbd>
           </button>
-          <div data-command-empty hidden class="p-6 text-center text-sm text-muted-foreground">No matching commands.</div>
+          <button type="button" class="kitze-command-item" data-keywords="toast undo action" onclick="kitzeUI.toast({title:'Item moved', category:'info', action:{label:'Undo', onClick:function(){ kitzeUI.toast({title:'Undone', category:'success'}); }}})">
+            <span>Fire Undo Toast</span><kbd class="kbd">U</kbd>
+          </button>
         </div>
+        <div data-command-empty hidden class="p-6 text-center text-sm text-muted-foreground">No matching commands.</div>
       </div>
-    </dialog>
-  </kitze-command>
+    </div>
+  </dialog>
 
-  <script type="module" src="../dist/kitze-ui.min.js"></script>
+  <script type="module" src="/dist/kitze-ui.min.js"></script>
   <script>
-    document.getElementById("demo-seg")?.addEventListener("kitze:change", (e) => {
-      document.getElementById("seg-output").textContent = e.detail.value;
-    });
-    document.addEventListener("kitze:confirmed-delete", () => {
-      kitzeUI.toast({ title: "Item deleted", description: "Two-step inline confirmation succeeded.", variant: "destructive" });
-    });
+    (function () {
+      // Live SegmentedControl output
+      var seg = document.getElementById("demo-seg");
+      var segOut = document.getElementById("seg-output");
+      seg && seg.addEventListener("kitze:change", function (e) {
+        if (segOut) segOut.textContent = e.detail.value;
+      });
+
+      // Dropdown 2-step delete event
+      var ddStatus = document.getElementById("dropdown-status");
+      document.addEventListener("kitze:confirmed-delete", function (e) {
+        var bypassed = e.detail && e.detail.bypassed;
+        if (ddStatus) ddStatus.textContent = bypassed ? "Bypassed with ⌘/Ctrl+click" : "Confirmed in 2 steps";
+        window.kitzeUI && window.kitzeUI.toast({
+          title: "Item deleted",
+          description: bypassed ? "Instant ⌘/Ctrl+click bypass." : "Two-step confirmation completed.",
+          category: "error"
+        });
+      });
+
+      // Theme state badge
+      var themeState = document.getElementById("theme-state");
+      function syncThemeBadge() {
+        if (themeState) {
+          themeState.textContent = document.documentElement.classList.contains("dark") ? "dark" : "light";
+        }
+      }
+      syncThemeBadge();
+      window.addEventListener("kitze:theme-change", syncThemeBadge);
+
+      // Hydrate live exact metrics from /dist/metrics.json
+      fetch("/dist/metrics.json")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          if (!Array.isArray(rows)) return;
+          var js = rows.find(function (r) { return r.file.indexOf("kitze-ui.min.js") === 0; });
+          var css = rows.find(function (r) { return r.file.indexOf("kitze-ui.min.css") === 0; });
+          var kb = function (b) { return (b / 1024).toFixed(2) + " KB"; };
+          if (js) {
+            var mJs = document.getElementById("metric-js");
+            var sGz = document.getElementById("stat-js-gz");
+            var sBr = document.getElementById("stat-js-br");
+            if (mJs) mJs.textContent = "JS " + kb(js.gzipBytes) + " gz · " + kb(js.brotliBytes) + " br";
+            if (sGz) sGz.textContent = kb(js.gzipBytes) + " gz";
+            if (sBr) sBr.textContent = kb(js.brotliBytes) + " br · " + kb(js.rawBytes) + " raw";
+          }
+          if (css) {
+            var mCss = document.getElementById("metric-css");
+            var cGz = document.getElementById("stat-css-gz");
+            var cBr = document.getElementById("stat-css-br");
+            if (mCss) mCss.textContent = "CSS " + kb(css.gzipBytes) + " gz";
+            if (cGz) cGz.textContent = kb(css.gzipBytes) + " gz";
+            if (cBr) cBr.textContent = kb(css.brotliBytes) + " br · Tailwind + Basecoat";
+          }
+        })
+        .catch(function () {});
+
+      // Copyable HTML snippets (Primary data-kitze-* + Optional <kitze-*> alias)
+      var SNIPPETS = {
+        "responsive-drawer": {
+          attr: [
+            '<button class="btn" data-kitze-open="settings">Open</button>',
+            '',
+            '<dialog id="settings" data-kitze-responsive-drawer data-size="md">',
+            '  <div class="kitze-drawer-panel">',
+            '    <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>',
+            '    <header class="kitze-drawer-header">',
+            '      <h2 class="kitze-drawer-title">Settings</h2>',
+            '      <button class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>',
+            '    </header>',
+            '    <div class="kitze-drawer-body">...</div>',
+            '    <footer class="kitze-drawer-footer">',
+            '      <button class="btn" data-variant="outline" data-kitze-close>Cancel</button>',
+            '      <button class="btn" data-kitze-close>Save</button>',
+            '    </footer>',
+            '  </div>',
+            '</dialog>',
+            '<!-- Add data-force-mobile="true" to preview the mobile sheet on desktop -->'
+          ].join('\n'),
+          tag: [
+            '<kitze-responsive-drawer id="settings" size="md">',
+            '  <dialog>',
+            '    <div class="kitze-drawer-panel">',
+            '      <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>',
+            '      <header class="kitze-drawer-header">',
+            '        <h2 class="kitze-drawer-title">Settings</h2>',
+            '        <button class="kitze-drawer-close" data-kitze-close>✕</button>',
+            '      </header>',
+            '      <div class="kitze-drawer-body">...</div>',
+            '    </div>',
+            '  </dialog>',
+            '</kitze-responsive-drawer>'
+          ].join('\n')
+        },
+        "dropdown": {
+          attr: [
+            '<div data-kitze-dropdown>',
+            '  <button class="btn" data-variant="outline" data-popover-trigger aria-haspopup="menu">',
+            '    Actions ▾',
+            '  </button>',
+            '  <div popover="auto" role="menu">',
+            '    <button class="kitze-menu-item" role="menuitem">Duplicate</button>',
+            '    <div class="kitze-menu-separator"></div>',
+            '    <button class="kitze-menu-item" role="menuitem"',
+            '      data-variant="destructive" data-confirm-inline',
+            '      data-confirm-label="Sure? Click to delete">',
+            '      Delete item',
+            '    </button>',
+            '  </div>',
+            '</div>'
+          ].join('\n'),
+          tag: [
+            '<kitze-dropdown>',
+            '  <button class="btn" data-variant="outline" data-popover-trigger>Actions ▾</button>',
+            '  <div popover="auto" role="menu">',
+            '    <button class="kitze-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline>',
+            '      Delete item',
+            '    </button>',
+            '  </div>',
+            '</kitze-dropdown>'
+          ].join('\n')
+        },
+        "popover": {
+          attr: [
+            '<div data-kitze-popover data-align="start">',
+            '  <button class="btn" data-variant="outline" data-popover-trigger>Edit Webhook</button>',
+            '  <div popover="auto" class="w-72 p-4 space-y-3">',
+            '    <input class="input" type="url" value="https://hooks.kitze.fyi/events" />',
+            '    <button class="btn" data-size="sm" data-kitze-close>Save</button>',
+            '  </div>',
+            '</div>'
+          ].join('\n'),
+          tag: [
+            '<kitze-popover align="start">',
+            '  <button class="btn" data-variant="outline" data-popover-trigger>Edit Webhook</button>',
+            '  <div popover="auto" class="w-72 p-4">...</div>',
+            '</kitze-popover>'
+          ].join('\n')
+        },
+        "segmented-control": {
+          attr: [
+            '<div data-kitze-segmented-control>',
+            '  <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>',
+            '  <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>',
+            '  <button type="button" role="tab" aria-selected="false" data-value="lifetime">Lifetime</button>',
+            '</div>'
+          ].join('\n'),
+          tag: [
+            '<kitze-segmented-control>',
+            '  <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>',
+            '  <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>',
+            '  <button type="button" role="tab" aria-selected="false" data-value="lifetime">Lifetime</button>',
+            '</kitze-segmented-control>'
+          ].join('\n')
+        },
+        "tabs": {
+          attr: [
+            '<div data-kitze-tabs>',
+            '  <div role="tablist">',
+            '    <button type="button" role="tab" aria-selected="true" data-tab="t1">Attributes</button>',
+            '    <button type="button" role="tab" aria-selected="false" data-tab="t2">Dynamic DOM</button>',
+            '  </div>',
+            '  <div role="tabpanel" data-panel="t1">Panel 1</div>',
+            '  <div role="tabpanel" data-panel="t2" hidden>Panel 2</div>',
+            '</div>'
+          ].join('\n'),
+          tag: [
+            '<kitze-tabs>',
+            '  <div role="tablist">',
+            '    <button type="button" role="tab" aria-selected="true" data-tab="t1">Attributes</button>',
+            '    <button type="button" role="tab" aria-selected="false" data-tab="t2">Dynamic DOM</button>',
+            '  </div>',
+            '  <div role="tabpanel" data-panel="t1">Panel 1</div>',
+            '  <div role="tabpanel" data-panel="t2" hidden>Panel 2</div>',
+            '</kitze-tabs>'
+          ].join('\n')
+        },
+        "command": {
+          attr: [
+            '<dialog id="spotlight" data-kitze-command data-shortcut aria-label="Command palette">',
+            '  <div class="kitze-command-box">',
+            '    <div class="kitze-command-input-wrap">',
+            '      <input class="kitze-command-input" type="search" placeholder="Search actions..." />',
+            '    </div>',
+            '    <div class="kitze-command-list">',
+            '      <button class="kitze-command-item" data-keywords="theme">Toggle Theme</button>',
+            '      <div data-command-empty hidden>No matching commands.</div>',
+            '    </div>',
+            '  </div>',
+            '</dialog>'
+          ].join('\n'),
+          tag: [
+            '<kitze-command id="spotlight" shortcut>',
+            '  <dialog aria-label="Command palette">',
+            '    <div class="kitze-command-box">...</div>',
+            '  </dialog>',
+            '</kitze-command>'
+          ].join('\n')
+        },
+        "toasts": {
+          attr: [
+            'kitzeUI.toast({',
+            '  title: "Draft archived",',
+            '  description: "Moved to archive folder.",',
+            '  category: "info", // info | success | warning | error',
+            '  action: { label: "Undo", onClick: () => console.log("undone") }',
+            '});'
+          ].join('\n')
+        },
+        "theme-switch": {
+          attr: [
+            '<button type="button" data-kitze-theme-switch data-variant="slider"></button>',
+            '<button type="button" data-kitze-theme-switch data-variant="minimal"></button>'
+          ].join('\n'),
+          tag: [
+            '<kitze-theme-switch variant="slider"></kitze-theme-switch>',
+            '<kitze-theme-switch variant="minimal"></kitze-theme-switch>'
+          ].join('\n')
+        },
+        "basecoat-primitives": {
+          attr: [
+            '<button class="btn" data-variant="outline">Outline</button>',
+            '<span class="badge" data-variant="secondary">Badge</span>',
+            '<input class="input" type="checkbox" role="switch" checked />',
+            '<div class="alert" data-variant="destructive"><strong>Error</strong><p>Details</p></div>',
+            '<section class="accordion"><details><summary>Question</summary><p>Answer</p></details></section>'
+          ].join('\n')
+        }
+      };
+
+      document.querySelectorAll("[data-demo-card]").forEach(function (card) {
+        var key = card.dataset.demoCard;
+        var data = SNIPPETS[key];
+        var toggle = card.querySelector("[data-toggle-code]");
+        var panel = card.querySelector(".code-panel");
+        if (!data || !toggle || !panel) return;
+
+        var mode = "attr";
+        var built = false;
+        var codeEl = null;
+
+        function buildPanel() {
+          built = true;
+          var toolbar = document.createElement("div");
+          toolbar.className = "code-toolbar";
+
+          if (data.tag) {
+            var tabs = document.createElement("div");
+            tabs.className = "code-tab-group";
+            var bAttr = document.createElement("button");
+            bAttr.type = "button";
+            bAttr.className = "code-tab-btn";
+            bAttr.textContent = "data-kitze-*";
+            bAttr.setAttribute("aria-selected", "true");
+
+            var bTag = document.createElement("button");
+            bTag.type = "button";
+            bTag.className = "code-tab-btn";
+            bTag.textContent = "<kitze-*>";
+            bTag.setAttribute("aria-selected", "false");
+
+            bAttr.addEventListener("click", function () {
+              mode = "attr";
+              bAttr.setAttribute("aria-selected", "true");
+              bTag.setAttribute("aria-selected", "false");
+              codeEl.textContent = data.attr;
+            });
+            bTag.addEventListener("click", function () {
+              mode = "tag";
+              bTag.setAttribute("aria-selected", "true");
+              bAttr.setAttribute("aria-selected", "false");
+              codeEl.textContent = data.tag;
+            });
+            tabs.append(bAttr, bTag);
+            toolbar.appendChild(tabs);
+          } else {
+            var lbl = document.createElement("span");
+            lbl.className = "text-xs font-mono text-muted-foreground";
+            lbl.textContent = key === "toasts" ? "JS API" : "HTML";
+            toolbar.appendChild(lbl);
+          }
+
+          var copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn";
+          copyBtn.dataset.variant = "outline";
+          copyBtn.dataset.size = "xs";
+          copyBtn.textContent = "Copy";
+          copyBtn.addEventListener("click", function () {
+            var text = mode === "tag" && data.tag ? data.tag : data.attr;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(function () {
+                copyBtn.textContent = "Copied";
+                setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
+              }).catch(function () {});
+            }
+          });
+          toolbar.appendChild(copyBtn);
+
+          var pre = document.createElement("pre");
+          codeEl = document.createElement("code");
+          codeEl.textContent = data.attr;
+          pre.appendChild(codeEl);
+          panel.append(toolbar, pre);
+        }
+
+        toggle.addEventListener("click", function () {
+          if (!built) buildPanel();
+          panel.hidden = !panel.hidden;
+          toggle.textContent = panel.hidden ? "View HTML" : "Hide HTML";
+        });
+      });
+    })();
   </script>
 </body>
 </html>

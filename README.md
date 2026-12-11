@@ -1,28 +1,31 @@
-# kitze-ui-basecoat (Experimental — Do Not Ship)
+# kitze-ui-basecoat
 
-Zero-React `ui.kitze` component primitives built on **Tailwind CSS v4 + Basecoat UI (`basecoat-css`) + Native `<dialog>` + Popover API + tiny zero-dependency Custom Elements**.
+Zero-React `ui.kitze` component primitives built on **Tailwind CSS v4 + Basecoat CSS (`basecoat-css`) + Native `<dialog>` + Popover API + `data-kitze-*` attributes** (with optional `<kitze-*>` Custom Element aliases).
 
-## Component Inventory: React `kitze-ui` / `kitze-ui-registry` → Non-React Basecoat
+Live playground: `https://basecoat.kitze.fyi`
 
-| `kitze-ui` / `ui.kitze` Component | Old React Stack | Non-React Basecoat + Web Platform Equivalent |
+## Primitives
+
+| Primitive | First-Class Attribute | Custom Element Alias |
 | --- | --- | --- |
-| `ResponsiveDialog` / `ResponsiveModal` / `BottomDrawer` | `@radix-ui/react-dialog` + `@base-ui/react/drawer` / `vaul` + `useKitzeUI().isMobile` | `<kitze-responsive-drawer>` — single `<dialog>` markup: centered modal (`>= 768px`), 1:1 swipe-to-dismiss bottom sheet (`< 768px`), native focus trap & `Escape` |
-| `SimpleDialog` / `AlertDialog` / `Modal` | `@radix-ui/react-dialog`, `@radix-ui/react-alert-dialog` | Native `<dialog class="dialog">` / `<kitze-responsive-drawer>` |
-| `ResponsiveDropdownMenu` / `SimpleDropdownMenu` / `CommonMenuItemDelete` | `@radix-ui/react-dropdown-menu` + `BottomDrawerMenu` | `<kitze-dropdown>` using native Popover API (`popover="auto"`) + inline two-step `Delete -> Sure?` + `⌘/Ctrl+click` bypass |
-| `SimplePopover` / `CustomPopover` | `@radix-ui/react-popover` + `@floating-ui` | `<kitze-popover>` using native Popover API + smart viewport positioning |
-| `CustomTabs` / `TabPanels` | `@radix-ui/react-tabs` | `<kitze-tabs>` (roving `tabindex`, Arrow/Home/End keyboard nav) |
-| `SegmentedControl` / `ResponsiveSegmentedControl` | `tailwind-variants` + `useKitzeUI` + `SimpleSelect` | `<kitze-segmented-control>` with smooth CSS-variable gliding pill indicator |
-| `Command` / Spotlight | `cmdk` + `@radix-ui/react-dialog` | `<kitze-command shortcut>` (`⌘K`/`Ctrl+K` native `<dialog>`, live filter, arrow keys) |
-| `Toast` / `Sonner` | `sonner` | `kitzeUI.toast()` + Basecoat `.toaster` / `.toast` stack |
-| `ThemeSwitchSlider` / `ThemeSwitchMinimal` | `motion/react` (Framer Motion!) + `next-themes` | `<kitze-theme-switch variant="slider\|minimal">` — pure CSS twinkling stars & spring-like slide |
-| `Accordion` / `SimpleAccordion` | `@radix-ui/react-accordion` | Native `<details>` / `<summary>` + Basecoat `.accordion` |
-| `CustomButton`, `CustomBadge`, `CustomInput`, `Switch`, `Checkbox`, `Kbd`, `Alert`, `Card` | `cva`, `tailwind-variants`, Radix Switch/Checkbox | Pure Basecoat CSS classes (`.btn`, `.badge`, `.input`, `[role=switch]`, `.kbd`, `.alert`, `.card`) |
+| ResponsiveDrawer | `<dialog data-kitze-responsive-drawer>` (`data-force-mobile="true"` supported) | `<kitze-responsive-drawer>` |
+| Dropdown Menu | `<div data-kitze-dropdown>` (2-step `data-confirm-inline` + `⌘/Ctrl+click` bypass) | `<kitze-dropdown>` |
+| Popover | `<div data-kitze-popover>` (smart viewport flip) | `<kitze-popover>` |
+| SegmentedControl | `<div data-kitze-segmented-control>` (gliding CSS-var pill + roving tabindex) | `<kitze-segmented-control>` |
+| Tabs | `<div data-kitze-tabs>` (ARIA tablist + Arrow/Home/End nav) | `<kitze-tabs>` |
+| Command Palette | `<dialog data-kitze-command data-shortcut>` (`⌘K` / `Ctrl+K`) | `<kitze-command shortcut>` |
+| Theme Switch | `<button data-kitze-theme-switch data-variant="slider\|minimal">` | `<kitze-theme-switch>` |
+| Toasts | `window.kitzeUI.toast({ title, description, category, action })` | Basecoat `.toaster` / `.toast` |
+| Auto-Init | `window.kitzeUI.init(root)` + automatic `DOMContentLoaded` & `MutationObserver` | — |
 
-## Build & Measure
+## Build & Run
 
 ```bash
 bun install
 npm run build
+CGO_ENABLED=0 go build -o server .
+./server
 ```
 
-See `dist/metrics.json` for exact raw, minified, gzipped, and brotli sizes.
+Health check: `GET /api/health` -> `{"status":"ok"}`.
+See `dist/metrics.json` for exact minified, gzipped, and brotli bundle sizes.

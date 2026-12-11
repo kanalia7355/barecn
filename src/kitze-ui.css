@@ -20,20 +20,21 @@
 
 /* ============================================================================
    ui.kitze Basecoat Primitives (Zero React, Zero Framer Motion, Zero Radix)
+   First-class data-kitze-* attributes + optional <kitze-*> custom elements.
    ============================================================================ */
 
 @layer components {
   /* --------------------------------------------------------------------------
-     1. <kitze-responsive-drawer>
+     1. [data-kitze-responsive-drawer] / <kitze-responsive-drawer>
      Single semantic <dialog> markup:
      - Desktop (>= 768px): centered modal dialog with scale/fade transition
-     - Mobile  (<  768px): swipe-to-dismiss bottom sheet with grab handle
+     - Mobile  (<  768px) or [data-force-mobile="true"]: swipe-to-dismiss sheet
      -------------------------------------------------------------------------- */
-  html:has(dialog.kitze-responsive-drawer:modal) {
+  html:has(dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer):modal) {
     overflow: hidden;
   }
 
-  dialog.kitze-responsive-drawer {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) {
     --drawer-swipe-y: 0px;
     --drawer-swipe-progress: 0;
     --drawer-duration: 280ms;
@@ -58,7 +59,7 @@
       overlay var(--drawer-duration) allow-discrete;
   }
 
-  dialog.kitze-responsive-drawer::backdrop {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)::backdrop {
     background: rgb(0 0 0 / 0.5);
     backdrop-filter: blur(2px);
     opacity: 0;
@@ -68,33 +69,32 @@
       overlay var(--drawer-duration) allow-discrete;
   }
 
-  .dark dialog.kitze-responsive-drawer::backdrop {
+  .dark dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)::backdrop {
     background: rgb(0 0 0 / 0.68);
   }
 
-  dialog.kitze-responsive-drawer[open]:not([data-closing]) {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[open]:not([data-closing]) {
     opacity: 1;
   }
 
-  dialog.kitze-responsive-drawer[open]:not([data-closing])::backdrop {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[open]:not([data-closing])::backdrop {
     opacity: calc(1 - var(--drawer-swipe-progress, 0));
   }
 
-  dialog.kitze-responsive-drawer[data-swiping]::backdrop {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-swiping]::backdrop {
     transition: none;
   }
 
   @starting-style {
-    dialog.kitze-responsive-drawer[open]:not([data-closing]) {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[open]:not([data-closing]) {
       opacity: 0;
     }
-    dialog.kitze-responsive-drawer[open]:not([data-closing])::backdrop {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[open]:not([data-closing])::backdrop {
       opacity: 0;
     }
   }
 
-  /* Inner panel shared between desktop dialog and mobile bottom sheet */
-  dialog.kitze-responsive-drawer .kitze-drawer-panel {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-panel {
     position: fixed;
     display: flex;
     flex-direction: column;
@@ -107,9 +107,9 @@
     will-change: transform, opacity;
   }
 
-  /* Desktop (>= 768px): Centered modal dialog */
+  /* Desktop (>= 768px) unless data-force-mobile="true": Centered modal */
   @media (min-width: 768px) {
-    dialog.kitze-responsive-drawer .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer):not([data-force-mobile="true"]) .kitze-drawer-panel {
       top: 50%;
       left: 50%;
       width: calc(100% - 2rem);
@@ -123,36 +123,89 @@
         opacity 220ms var(--drawer-ease);
     }
 
-    dialog.kitze-responsive-drawer[data-size="sm"] .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-size="sm"]:not([data-force-mobile="true"]) .kitze-drawer-panel {
       --kitze-drawer-max-w: 26rem;
     }
-    dialog.kitze-responsive-drawer[data-size="md"] .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-size="md"]:not([data-force-mobile="true"]) .kitze-drawer-panel {
       --kitze-drawer-max-w: 32rem;
     }
-    dialog.kitze-responsive-drawer[data-size="lg"] .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-size="lg"]:not([data-force-mobile="true"]) .kitze-drawer-panel {
       --kitze-drawer-max-w: 44rem;
     }
 
-    dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer):not([data-force-mobile="true"])[open]:not([data-closing]) .kitze-drawer-panel {
       transform: translate(-50%, -50%) scale(1);
       opacity: 1;
     }
 
     @starting-style {
-      dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+      dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer):not([data-force-mobile="true"])[open]:not([data-closing]) .kitze-drawer-panel {
         transform: translate(-50%, -50%) scale(0.96);
         opacity: 0;
       }
     }
 
-    dialog.kitze-responsive-drawer .kitze-drawer-handle-bar {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer):not([data-force-mobile="true"]) .kitze-drawer-handle-bar {
       display: none;
     }
   }
 
-  /* Mobile (< 768px): Bottom sheet drawer with swipe-to-dismiss */
+  /* Forced mobile sheet (works at any viewport width, including desktop!) */
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"] .kitze-drawer-panel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin-inline: auto;
+    width: min(96%, 500px);
+    max-height: 90dvh;
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    transform: translate3d(0, 100%, 0);
+    transition: transform var(--drawer-duration) var(--drawer-ease);
+    user-select: none;
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"][open]:not([data-closing]) .kitze-drawer-panel {
+    transform: translate3d(0, var(--drawer-swipe-y, 0px), 0);
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"][data-swiping] .kitze-drawer-panel {
+    transition: none;
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"][data-closing] .kitze-drawer-panel {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  @starting-style {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"][open]:not([data-closing]) .kitze-drawer-panel {
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"] .kitze-drawer-handle-bar {
+    display: flex;
+    justify-content: center;
+    padding: 0.75rem 0 0.25rem;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"] .kitze-drawer-handle-bar:active {
+    cursor: grabbing;
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"] .kitze-drawer-handle {
+    width: 3rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--border);
+  }
+
+  /* Natural mobile (< 768px): Bottom sheet drawer with swipe-to-dismiss */
   @media (max-width: 767.98px) {
-    dialog.kitze-responsive-drawer .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-panel {
       left: 0;
       right: 0;
       bottom: 0;
@@ -166,25 +219,25 @@
       transition: transform var(--drawer-duration) var(--drawer-ease);
     }
 
-    dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[open]:not([data-closing]) .kitze-drawer-panel {
       transform: translate3d(0, var(--drawer-swipe-y, 0px), 0);
     }
 
-    dialog.kitze-responsive-drawer[data-swiping] .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-swiping] .kitze-drawer-panel {
       transition: none;
     }
 
-    dialog.kitze-responsive-drawer[data-closing] .kitze-drawer-panel {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-closing] .kitze-drawer-panel {
       transform: translate3d(0, 100%, 0);
     }
 
     @starting-style {
-      dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+      dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[open]:not([data-closing]) .kitze-drawer-panel {
         transform: translate3d(0, 100%, 0);
       }
     }
 
-    dialog.kitze-responsive-drawer .kitze-drawer-handle-bar {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-handle-bar {
       display: flex;
       justify-content: center;
       padding: 0.75rem 0 0.25rem;
@@ -192,11 +245,11 @@
       cursor: grab;
     }
 
-    dialog.kitze-responsive-drawer .kitze-drawer-handle-bar:active {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-handle-bar:active {
       cursor: grabbing;
     }
 
-    dialog.kitze-responsive-drawer .kitze-drawer-handle {
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-handle {
       width: 3rem;
       height: 0.375rem;
       border-radius: 9999px;
@@ -204,7 +257,7 @@
     }
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-header {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -214,7 +267,15 @@
     touch-action: none;
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-title {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"] .kitze-drawer-header {
+    cursor: grab;
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)[data-force-mobile="true"] .kitze-drawer-header:active {
+    cursor: grabbing;
+  }
+
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-title {
     font-size: 1.0625rem;
     font-weight: 600;
     line-height: 1.3;
@@ -222,13 +283,13 @@
     color: var(--foreground);
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-desc {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-desc {
     margin-top: 0.25rem;
     font-size: 0.875rem;
     color: var(--muted-foreground);
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-close {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -243,12 +304,12 @@
     transition: background-color 150ms, color 150ms;
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-close:hover {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-close:hover {
     background: var(--accent);
     color: var(--accent-foreground);
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-body {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -256,7 +317,7 @@
     padding: 1rem 1.25rem;
   }
 
-  dialog.kitze-responsive-drawer .kitze-drawer-footer {
+  dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-footer {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -266,7 +327,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     2. <kitze-theme-switch> (Zero-Framer-Motion sun/moon twinkling star slider)
+     2. [data-kitze-theme-switch] / <kitze-theme-switch>
      -------------------------------------------------------------------------- */
   kitze-theme-switch {
     display: inline-flex;
@@ -275,6 +336,8 @@
 
   .kitze-theme-slider {
     position: relative;
+    display: inline-flex;
+    align-items: center;
     width: 60px;
     height: 34px;
     border-radius: 9999px;
@@ -376,9 +439,9 @@
   .dark .kitze-theme-minimal .kitze-icon-moon { display: none; }
 
   /* --------------------------------------------------------------------------
-     3. <kitze-segmented-control>
+     3. [data-kitze-segmented-control] / <kitze-segmented-control>
      -------------------------------------------------------------------------- */
-  kitze-segmented-control {
+  :is([data-kitze-segmented-control], kitze-segmented-control) {
     display: inline-flex;
     position: relative;
     align-items: center;
@@ -389,7 +452,7 @@
     gap: 2px;
   }
 
-  kitze-segmented-control .kitze-seg-indicator {
+  :is([data-kitze-segmented-control], kitze-segmented-control) .kitze-seg-indicator {
     position: absolute;
     top: 3px;
     bottom: 3px;
@@ -403,7 +466,7 @@
     pointer-events: none;
   }
 
-  kitze-segmented-control [role="tab"] {
+  :is([data-kitze-segmented-control], kitze-segmented-control) [role="tab"] {
     position: relative;
     z-index: 1;
     display: inline-flex;
@@ -422,20 +485,19 @@
     transition: color 150ms ease;
   }
 
-  kitze-segmented-control [role="tab"][aria-selected="true"] {
+  :is([data-kitze-segmented-control], kitze-segmented-control) [role="tab"][aria-selected="true"] {
     color: var(--foreground);
   }
 
-  kitze-segmented-control [role="tab"]:focus-visible {
+  :is([data-kitze-segmented-control], kitze-segmented-control) [role="tab"]:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 1px;
   }
 
   /* --------------------------------------------------------------------------
-     4. <kitze-dropdown> & <kitze-popover> (Native Popover API + Anchor Positioning)
+     4. [data-kitze-dropdown] & [data-kitze-popover] (+ custom elements)
      -------------------------------------------------------------------------- */
-  kitze-dropdown,
-  kitze-popover {
+  :is([data-kitze-dropdown], [data-kitze-popover], kitze-dropdown, kitze-popover) {
     display: inline-block;
     position: relative;
   }
@@ -511,9 +573,9 @@
   }
 
   /* --------------------------------------------------------------------------
-     5. <kitze-command> (Spotlight Cmd+K native <dialog>)
+     5. [data-kitze-command] / <kitze-command> (Spotlight Cmd+K native <dialog>)
      -------------------------------------------------------------------------- */
-  dialog.kitze-command-dialog {
+  dialog:is([data-kitze-command], .kitze-command-dialog) {
     padding: 0;
     border: 0;
     background: transparent;
@@ -524,7 +586,7 @@
     color: var(--foreground);
   }
 
-  dialog.kitze-command-dialog::backdrop {
+  dialog:is([data-kitze-command], .kitze-command-dialog)::backdrop {
     background: rgb(0 0 0 / 0.52);
     backdrop-filter: blur(3px);
   }
@@ -593,64 +655,31 @@
     color: var(--accent-foreground);
   }
 
-  .kitze-command-item[hidden] {
+  .kitze-command-item[hidden],
+  .kitze-command-group[hidden] {
     display: none;
   }
 
   /* --------------------------------------------------------------------------
-     6. <kitze-toaster> (Zero-dependency toast stack)
+     6. Basecoat .toaster / .toast category accents
      -------------------------------------------------------------------------- */
-  .kitze-toaster {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    width: min(calc(100vw - 2rem), 22rem);
-    pointer-events: none;
+  .toaster .toast[data-category="success"] > .toast-content > svg {
+    color: oklch(0.62 0.17 152);
   }
-
-  .kitze-toast {
-    pointer-events: auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--card-foreground);
-    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.18);
-    font-size: 0.875rem;
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  .toaster .toast[data-category="warning"] > .toast-content > svg {
+    color: oklch(0.72 0.16 75);
   }
-
-  @starting-style {
-    .kitze-toast {
-      opacity: 0;
-      transform: translateY(12px) scale(0.96);
-    }
+  .toaster .toast[data-category="info"] > .toast-content > svg {
+    color: oklch(0.62 0.16 250);
   }
-
-  .kitze-toast[data-leaving="true"] {
-    opacity: 0;
-    transform: translateX(16px) scale(0.96);
-  }
-
-  .kitze-toast[data-variant="success"] {
-    border-color: oklch(0.65 0.17 152 / 0.45);
-  }
-  .kitze-toast[data-variant="destructive"] {
-    border-color: var(--destructive);
+  .toaster .toast[data-category="error"] > .toast-content > svg {
+    color: var(--destructive);
   }
 
   /* --------------------------------------------------------------------------
-     7. <kitze-tabs>
+     7. [data-kitze-tabs] / <kitze-tabs>
      -------------------------------------------------------------------------- */
-  kitze-tabs [role="tablist"] {
+  :is([data-kitze-tabs], kitze-tabs) [role="tablist"] {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -660,7 +689,7 @@
     border: 1px solid var(--border);
   }
 
-  kitze-tabs [role="tab"] {
+  :is([data-kitze-tabs], kitze-tabs) [role="tab"] {
     padding: 0.375rem 0.75rem;
     border-radius: calc(var(--radius-md) - 2px);
     border: 0;
@@ -672,25 +701,24 @@
     transition: background-color 150ms, color 150ms, box-shadow 150ms;
   }
 
-  kitze-tabs [role="tab"][aria-selected="true"] {
+  :is([data-kitze-tabs], kitze-tabs) [role="tab"][aria-selected="true"] {
     background: var(--background);
     color: var(--foreground);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   }
 
-  kitze-tabs [role="tabpanel"][hidden] {
+  :is([data-kitze-tabs], kitze-tabs) [role="tabpanel"][hidden] {
     display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    dialog.kitze-responsive-drawer,
-    dialog.kitze-responsive-drawer::backdrop,
-    dialog.kitze-responsive-drawer .kitze-drawer-panel,
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer),
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer)::backdrop,
+    dialog:is([data-kitze-responsive-drawer], .kitze-responsive-drawer) .kitze-drawer-panel,
     .kitze-theme-slider,
     .kitze-theme-slider .kitze-theme-knob,
     .kitze-popover-surface,
-    .kitze-toast,
-    kitze-segmented-control .kitze-seg-indicator {
+    :is([data-kitze-segmented-control], kitze-segmented-control) .kitze-seg-indicator {
       transition: none !important;
       animation: none !important;
     }
