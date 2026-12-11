@@ -1,0 +1,698 @@
+@import "tailwindcss";
+@import "basecoat-css/base/base.css";
+@import "basecoat-css/styles/vega";
+@import "basecoat-css/components/accordion.css";
+@import "basecoat-css/components/alert.css";
+@import "basecoat-css/components/badge.css";
+@import "basecoat-css/components/button.css";
+@import "basecoat-css/components/card.css";
+@import "basecoat-css/components/checkbox.css";
+@import "basecoat-css/components/command.css";
+@import "basecoat-css/components/dialog.css";
+@import "basecoat-css/components/dropdown-menu.css";
+@import "basecoat-css/components/input.css";
+@import "basecoat-css/components/kbd.css";
+@import "basecoat-css/components/popover.css";
+@import "basecoat-css/components/switch.css";
+@import "basecoat-css/components/tabs.css";
+@import "basecoat-css/components/toast.css";
+@import "basecoat-css/components/tooltip.css";
+
+/* ============================================================================
+   ui.kitze Basecoat Primitives (Zero React, Zero Framer Motion, Zero Radix)
+   ============================================================================ */
+
+@layer components {
+  /* --------------------------------------------------------------------------
+     1. <kitze-responsive-drawer>
+     Single semantic <dialog> markup:
+     - Desktop (>= 768px): centered modal dialog with scale/fade transition
+     - Mobile  (<  768px): swipe-to-dismiss bottom sheet with grab handle
+     -------------------------------------------------------------------------- */
+  html:has(dialog.kitze-responsive-drawer:modal) {
+    overflow: hidden;
+  }
+
+  dialog.kitze-responsive-drawer {
+    --drawer-swipe-y: 0px;
+    --drawer-swipe-progress: 0;
+    --drawer-duration: 280ms;
+    --drawer-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    overflow: visible;
+    opacity: 0;
+    transition:
+      opacity var(--drawer-duration) var(--drawer-ease),
+      display var(--drawer-duration) allow-discrete,
+      overlay var(--drawer-duration) allow-discrete;
+  }
+
+  dialog.kitze-responsive-drawer::backdrop {
+    background: rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition:
+      opacity var(--drawer-duration) var(--drawer-ease),
+      display var(--drawer-duration) allow-discrete,
+      overlay var(--drawer-duration) allow-discrete;
+  }
+
+  .dark dialog.kitze-responsive-drawer::backdrop {
+    background: rgb(0 0 0 / 0.68);
+  }
+
+  dialog.kitze-responsive-drawer[open]:not([data-closing]) {
+    opacity: 1;
+  }
+
+  dialog.kitze-responsive-drawer[open]:not([data-closing])::backdrop {
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  }
+
+  dialog.kitze-responsive-drawer[data-swiping]::backdrop {
+    transition: none;
+  }
+
+  @starting-style {
+    dialog.kitze-responsive-drawer[open]:not([data-closing]) {
+      opacity: 0;
+    }
+    dialog.kitze-responsive-drawer[open]:not([data-closing])::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Inner panel shared between desktop dialog and mobile bottom sheet */
+  dialog.kitze-responsive-drawer .kitze-drawer-panel {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 64px -12px rgb(0 0 0 / 0.25);
+    outline: none;
+    overflow: hidden;
+    will-change: transform, opacity;
+  }
+
+  /* Desktop (>= 768px): Centered modal dialog */
+  @media (min-width: 768px) {
+    dialog.kitze-responsive-drawer .kitze-drawer-panel {
+      top: 50%;
+      left: 50%;
+      width: calc(100% - 2rem);
+      max-width: var(--kitze-drawer-max-w, 32rem);
+      max-height: calc(100dvh - 3rem);
+      border-radius: calc(var(--radius) + 4px);
+      transform: translate(-50%, -50%) scale(0.96);
+      opacity: 0;
+      transition:
+        transform 220ms var(--drawer-ease),
+        opacity 220ms var(--drawer-ease);
+    }
+
+    dialog.kitze-responsive-drawer[data-size="sm"] .kitze-drawer-panel {
+      --kitze-drawer-max-w: 26rem;
+    }
+    dialog.kitze-responsive-drawer[data-size="md"] .kitze-drawer-panel {
+      --kitze-drawer-max-w: 32rem;
+    }
+    dialog.kitze-responsive-drawer[data-size="lg"] .kitze-drawer-panel {
+      --kitze-drawer-max-w: 44rem;
+    }
+
+    dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    @starting-style {
+      dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+        transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0;
+      }
+    }
+
+    dialog.kitze-responsive-drawer .kitze-drawer-handle-bar {
+      display: none;
+    }
+  }
+
+  /* Mobile (< 768px): Bottom sheet drawer with swipe-to-dismiss */
+  @media (max-width: 767.98px) {
+    dialog.kitze-responsive-drawer .kitze-drawer-panel {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin-inline: auto;
+      width: min(96%, 500px);
+      max-height: 90dvh;
+      border-bottom: 0;
+      border-radius: 16px 16px 0 0;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      transform: translate3d(0, 100%, 0);
+      transition: transform var(--drawer-duration) var(--drawer-ease);
+    }
+
+    dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+      transform: translate3d(0, var(--drawer-swipe-y, 0px), 0);
+    }
+
+    dialog.kitze-responsive-drawer[data-swiping] .kitze-drawer-panel {
+      transition: none;
+    }
+
+    dialog.kitze-responsive-drawer[data-closing] .kitze-drawer-panel {
+      transform: translate3d(0, 100%, 0);
+    }
+
+    @starting-style {
+      dialog.kitze-responsive-drawer[open]:not([data-closing]) .kitze-drawer-panel {
+        transform: translate3d(0, 100%, 0);
+      }
+    }
+
+    dialog.kitze-responsive-drawer .kitze-drawer-handle-bar {
+      display: flex;
+      justify-content: center;
+      padding: 0.75rem 0 0.25rem;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    dialog.kitze-responsive-drawer .kitze-drawer-handle-bar:active {
+      cursor: grabbing;
+    }
+
+    dialog.kitze-responsive-drawer .kitze-drawer-handle {
+      width: 3rem;
+      height: 0.375rem;
+      border-radius: 9999px;
+      background: var(--border);
+    }
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.125rem 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    touch-action: none;
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--foreground);
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-desc {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-sm);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 150ms, color 150ms;
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-close:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem 1.25rem;
+  }
+
+  dialog.kitze-responsive-drawer .kitze-drawer-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.875rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* --------------------------------------------------------------------------
+     2. <kitze-theme-switch> (Zero-Framer-Motion sun/moon twinkling star slider)
+     -------------------------------------------------------------------------- */
+  kitze-theme-switch {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .kitze-theme-slider {
+    position: relative;
+    width: 60px;
+    height: 34px;
+    border-radius: 9999px;
+    padding: 3px;
+    border: 0;
+    cursor: pointer;
+    background: rgb(56 189 248 / 0.42);
+    transition: background-color 220ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+
+  .kitze-theme-slider:hover {
+    transform: scale(1.04);
+  }
+
+  .kitze-theme-slider:active {
+    transform: scale(0.97);
+  }
+
+  .dark .kitze-theme-slider {
+    background: rgb(76 29 149 / 0.85);
+  }
+
+  .kitze-theme-slider .kitze-theme-stars span {
+    position: absolute;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.92);
+    opacity: 0;
+    transform: translateY(8px) scale(0.7);
+    transition: opacity 240ms ease, transform 280ms ease;
+  }
+
+  .dark .kitze-theme-slider .kitze-theme-stars span {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    animation: kitze-twinkle 2.2s ease-in-out infinite;
+  }
+
+  @keyframes kitze-twinkle {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.35); opacity: 0.5; }
+  }
+
+  .kitze-theme-slider .kitze-theme-knob {
+    position: relative;
+    z-index: 1;
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fde68a;
+    border: 2px solid rgb(251 191 36 / 0.75);
+    color: #92400e;
+    transform: translateX(0);
+    transition:
+      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 220ms ease,
+      border-color 220ms ease;
+  }
+
+  .dark .kitze-theme-slider .kitze-theme-knob {
+    transform: translateX(26px);
+    background: rgb(255 255 255 / 0.35);
+    border-color: rgb(255 255 255 / 0.9);
+    color: #ffffff;
+  }
+
+  .kitze-theme-slider .kitze-icon-moon {
+    display: none;
+  }
+  .dark .kitze-theme-slider .kitze-icon-moon {
+    display: block;
+  }
+  .dark .kitze-theme-slider .kitze-icon-sun {
+    display: none;
+  }
+
+  /* Minimal icon-only theme button */
+  .kitze-theme-minimal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+  }
+  .kitze-theme-minimal:hover {
+    background: var(--accent);
+  }
+  .kitze-theme-minimal .kitze-icon-sun { display: none; }
+  .dark .kitze-theme-minimal .kitze-icon-sun { display: block; }
+  .dark .kitze-theme-minimal .kitze-icon-moon { display: none; }
+
+  /* --------------------------------------------------------------------------
+     3. <kitze-segmented-control>
+     -------------------------------------------------------------------------- */
+  kitze-segmented-control {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    background: var(--muted);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+
+  kitze-segmented-control .kitze-seg-indicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    border-radius: calc(var(--radius-md) - 2px);
+    background: var(--background);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    transform: translateX(var(--seg-x, 3px));
+    width: var(--seg-w, 0px);
+    transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), width 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    pointer-events: none;
+  }
+
+  kitze-segmented-control [role="tab"] {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: calc(var(--radius-md) - 2px);
+    border: 0;
+    background: transparent;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 150ms ease;
+  }
+
+  kitze-segmented-control [role="tab"][aria-selected="true"] {
+    color: var(--foreground);
+  }
+
+  kitze-segmented-control [role="tab"]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* --------------------------------------------------------------------------
+     4. <kitze-dropdown> & <kitze-popover> (Native Popover API + Anchor Positioning)
+     -------------------------------------------------------------------------- */
+  kitze-dropdown,
+  kitze-popover {
+    display: inline-block;
+    position: relative;
+  }
+
+  .kitze-popover-surface {
+    margin: 0;
+    padding: 0.25rem;
+    min-width: 12rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 10px 30px -5px rgb(0 0 0 / 0.14);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity 140ms ease,
+      transform 140ms ease,
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+
+  .kitze-popover-surface:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    .kitze-popover-surface:popover-open {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  .kitze-menu-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.625rem;
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: transparent;
+    color: var(--popover-foreground);
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 120ms, color 120ms;
+  }
+
+  .kitze-menu-item:hover,
+  .kitze-menu-item:focus-visible {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    outline: none;
+  }
+
+  .kitze-menu-item[data-variant="destructive"] {
+    color: var(--destructive);
+  }
+
+  .kitze-menu-item[data-confirming="true"] {
+    background: var(--destructive);
+    color: #fff;
+  }
+
+  .kitze-menu-separator {
+    height: 1px;
+    margin: 0.25rem -0.25rem;
+    background: var(--border);
+  }
+
+  /* --------------------------------------------------------------------------
+     5. <kitze-command> (Spotlight Cmd+K native <dialog>)
+     -------------------------------------------------------------------------- */
+  dialog.kitze-command-dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: 34rem;
+    width: calc(100% - 2rem);
+    margin: 12vh auto auto;
+    overflow: visible;
+    color: var(--foreground);
+  }
+
+  dialog.kitze-command-dialog::backdrop {
+    background: rgb(0 0 0 / 0.52);
+    backdrop-filter: blur(3px);
+  }
+
+  .kitze-command-box {
+    border-radius: calc(var(--radius) + 4px);
+    border: 1px solid var(--border);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 24px 64px -12px rgb(0 0 0 / 0.35);
+    overflow: hidden;
+  }
+
+  .kitze-command-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .kitze-command-input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    outline: none;
+  }
+
+  .kitze-command-list {
+    max-height: 20rem;
+    overflow-y: auto;
+    padding: 0.375rem;
+  }
+
+  .kitze-command-group-label {
+    padding: 0.375rem 0.625rem 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted-foreground);
+  }
+
+  .kitze-command-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: transparent;
+    color: var(--popover-foreground);
+    font-size: 0.875rem;
+    text-decoration: none;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .kitze-command-item[aria-selected="true"],
+  .kitze-command-item:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .kitze-command-item[hidden] {
+    display: none;
+  }
+
+  /* --------------------------------------------------------------------------
+     6. <kitze-toaster> (Zero-dependency toast stack)
+     -------------------------------------------------------------------------- */
+  .kitze-toaster {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(calc(100vw - 2rem), 22rem);
+    pointer-events: none;
+  }
+
+  .kitze-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.18);
+    font-size: 0.875rem;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  }
+
+  @starting-style {
+    .kitze-toast {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+
+  .kitze-toast[data-leaving="true"] {
+    opacity: 0;
+    transform: translateX(16px) scale(0.96);
+  }
+
+  .kitze-toast[data-variant="success"] {
+    border-color: oklch(0.65 0.17 152 / 0.45);
+  }
+  .kitze-toast[data-variant="destructive"] {
+    border-color: var(--destructive);
+  }
+
+  /* --------------------------------------------------------------------------
+     7. <kitze-tabs>
+     -------------------------------------------------------------------------- */
+  kitze-tabs [role="tablist"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-md);
+    background: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  kitze-tabs [role="tab"] {
+    padding: 0.375rem 0.75rem;
+    border-radius: calc(var(--radius-md) - 2px);
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms, box-shadow 150ms;
+  }
+
+  kitze-tabs [role="tab"][aria-selected="true"] {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  }
+
+  kitze-tabs [role="tabpanel"][hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.kitze-responsive-drawer,
+    dialog.kitze-responsive-drawer::backdrop,
+    dialog.kitze-responsive-drawer .kitze-drawer-panel,
+    .kitze-theme-slider,
+    .kitze-theme-slider .kitze-theme-knob,
+    .kitze-popover-surface,
+    .kitze-toast,
+    kitze-segmented-control .kitze-seg-indicator {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

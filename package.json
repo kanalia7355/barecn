@@ -1,0 +1,20 @@
+{
+  "name": "kitze-ui-basecoat",
+  "version": "0.1.0-experimental",
+  "private": true,
+  "type": "module",
+  "description": "Experimental zero-React ui.kitze component library built on Tailwind v4, Basecoat UI, native <dialog>, Popover API, and Custom Elements.",
+  "scripts": {
+    "build:css": "tailwindcss -i src/kitze-ui.css -o dist/kitze-ui.min.css --minify",
+    "build:js": "bun build src/kitze-ui.js --minify --target=browser --outfile=dist/kitze-ui.min.js",
+    "build:demo-css": "tailwindcss -i demo/demo.css -o demo/demo.min.css --minify",
+    "build": "npm run build:css && npm run build:js && npm run build:demo-css && node scripts/measure.mjs"
+  },
+  "dependencies": {
+    "basecoat-css": "^1.4.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.11",
+    "tailwindcss": "^4.1.11"
+  }
+}
