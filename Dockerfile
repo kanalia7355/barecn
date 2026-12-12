@@ -7,14 +7,14 @@ RUN bun install --frozen-lockfile
 COPY src ./src
 COPY demo ./demo
 COPY scripts ./scripts
-COPY components.go component_page.go ./
+COPY components.go component_page.go sponsors.go ./
 RUN bun run build:css && bun run build:js && bun run build:demo-css && bun scripts/measure.mjs
 
 FROM golang:alpine AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
-COPY main.go components.go component_page.go og.go registry.go ./
+COPY main.go components.go component_page.go og.go registry.go sponsors.go ./
 COPY assets ./assets
 COPY --from=assets /app/dist ./dist
 COPY --from=assets /app/demo/index.html ./demo/index.html

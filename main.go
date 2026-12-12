@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -204,6 +205,8 @@ func newHandler() (http.Handler, string, string, error) {
 
 	sitemapBytes := buildSitemapXML()
 	robotsBytes := buildRobotsTxt()
+	sponsors := newSponsorsStore("", nil)
+	sponsors.WarmAsync()
 
 	mux := http.NewServeMux()
 
@@ -211,6 +214,16 @@ func newHandler() (http.Handler, string, string, error) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	})
+
+	mux.HandleFunc("/api/sponsors", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		payload, _ := json.Marshal(map[string]any{"sponsors": sponsors.List(r.Context())})
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		writeBytes(w, r, payload, "application/json; charset=utf-8", "public, max-age=300")
 	})
 
 	// Favicons, manifest, and brand logo assets
@@ -278,7 +291,7 @@ func newHandler() (http.Handler, string, string, error) {
 	mux.HandleFunc("/r/", handleRegistry(bareCSSBytes, bareJSBytes))
 
 	// Individual component pages (/c/{slug})
-	mux.HandleFunc("/c/", handleComponentPage(cssHash, jsHash, metricsHash))
+	mux.HandleFunc("/c/", handleComponentPage(cssHash, jsHash, metricsHash, sponsors))
 
 	// Compiled dist assets
 	mux.HandleFunc("/dist/", func(w http.ResponseWriter, r *http.Request) {
@@ -300,7 +313,8 @@ func newHandler() (http.Handler, string, string, error) {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		writeBytes(w, r, indexBytes, "text/html; charset=utf-8", "public, max-age=60, must-revalidate")
+		rendered := strings.Replace(string(indexBytes), "<!-- BARECN_SPONSORS -->", renderFullSponsorsHTML(sponsors.List(r.Context())), 1)
+		writeBytes(w, r, []byte(rendered), "text/html; charset=utf-8", "public, max-age=60, must-revalidate")
 	})
 
 	return canonicalHostRedirect(mux), cssHash, jsHash, nil

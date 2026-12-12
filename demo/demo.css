@@ -2,6 +2,7 @@
 @source "./index.html";
 @source "../components.go";
 @source "../component_page.go";
+@source "../sponsors.go";
 
 /* ============================================================================
    barecn — Docs Shell & Warm Lime Palette

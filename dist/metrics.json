@@ -10,20 +10,20 @@
   },
   {
     "file": "barecn.min.css (Tailwind v4 + barecn primitives)",
-    "raw": "290.71 KB (297683 B)",
-    "gzip": "30.88 KB (31625 B)",
-    "brotli": "24.82 KB (25411 B)",
-    "rawBytes": 297683,
-    "gzipBytes": 31625,
-    "brotliBytes": 25411
+    "raw": "291.34 KB (298332 B)",
+    "gzip": "31.00 KB (31749 B)",
+    "brotli": "24.94 KB (25537 B)",
+    "rawBytes": 298332,
+    "gzipBytes": 31749,
+    "brotliBytes": 25537
   },
   {
     "file": "demo.min.css (with showcase utilities)",
-    "raw": "297.54 KB (304685 B)",
-    "gzip": "32.19 KB (32962 B)",
-    "brotli": "25.86 KB (26479 B)",
-    "rawBytes": 304685,
-    "gzipBytes": 32962,
-    "brotliBytes": 26479
+    "raw": "298.18 KB (305334 B)",
+    "gzip": "32.32 KB (33094 B)",
+    "brotli": "25.97 KB (26593 B)",
+    "rawBytes": 305334,
+    "gzipBytes": 33094,
+    "brotliBytes": 26593
   }
 ]

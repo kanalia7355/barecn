@@ -9,17 +9,18 @@ import (
 )
 
 type componentPageData struct {
-	Component   Component
-	Groups      []CategoryGroup
-	Prev        *Component
-	Next        *Component
-	CSSHash     string
-	JSHash      string
-	MetricsHash string
-	BotSpecJSON template.JS
-	SnippetJSON template.JS
-	PreviewHTML template.HTML
-	DemoScript  template.JS
+	Component    Component
+	Groups       []CategoryGroup
+	Prev         *Component
+	Next         *Component
+	CSSHash      string
+	JSHash       string
+	MetricsHash  string
+	BotSpecJSON  template.JS
+	SnippetJSON  template.JS
+	PreviewHTML  template.HTML
+	DemoScript   template.JS
+	SponsorsHTML template.HTML
 }
 
 var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE html>
@@ -290,6 +291,9 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
           </div>
         </section>
 
+        <!-- Kitze Sponsors -->
+        {{.SponsorsHTML}}
+
         <!-- Previous / Next Navigation -->
         <nav class="grid gap-3 pt-4 sm:grid-cols-2 border-t border-border" aria-label="Component pagination">
           {{if .Prev}}
@@ -529,7 +533,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
 </html>
 `))
 
-func handleComponentPage(cssHash, jsHash, metricsHash string) http.HandlerFunc {
+func handleComponentPage(cssHash, jsHash, metricsHash string, sponsors *sponsorsStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -565,17 +569,18 @@ func handleComponentPage(cssHash, jsHash, metricsHash string) http.HandlerFunc {
 
 		var buf bytes.Buffer
 		err := componentPageTmpl.Execute(&buf, componentPageData{
-			Component:   c,
-			Groups:      catalogGroups,
-			Prev:        prev,
-			Next:        next,
-			CSSHash:     cssHash,
-			JSHash:      jsHash,
-			MetricsHash: metricsHash,
-			SnippetJSON: template.JS(snipBytes),
-			BotSpecJSON: template.JS(botBytes),
-			PreviewHTML: template.HTML(c.PreviewHTML),
-			DemoScript:  template.JS(c.DemoScript),
+			Component:    c,
+			Groups:       catalogGroups,
+			Prev:         prev,
+			Next:         next,
+			CSSHash:      cssHash,
+			JSHash:       jsHash,
+			MetricsHash:  metricsHash,
+			SnippetJSON:  template.JS(snipBytes),
+			BotSpecJSON:  template.JS(botBytes),
+			PreviewHTML:  template.HTML(c.PreviewHTML),
+			DemoScript:   template.JS(c.DemoScript),
+			SponsorsHTML: renderCompactSponsorsHTML(sponsors.List(r.Context())),
 		})
 		if err != nil {
 			http.Error(w, "render component page", http.StatusInternalServerError)
