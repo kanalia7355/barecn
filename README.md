@@ -2,7 +2,8 @@
 
 Zero-React `ui.kitze` component primitives built on **Tailwind CSS v4 + Basecoat CSS (`basecoat-css`) + Native `<dialog>` + Popover API + `data-kitze-*` attributes** (with optional `<kitze-*>` Custom Element aliases).
 
-Live playground: `https://basecoat.kitze.fyi`
+Live docs & playground: `https://basecoat.kitze.io`
+Agent endpoints: `https://basecoat.kitze.io/llms.txt` and `https://basecoat.kitze.io/llms-full.txt`
 
 ## Primitives
 

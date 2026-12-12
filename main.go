@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-//go:embed demo/index.html demo/demo.min.css dist/kitze-ui.min.js dist/kitze-ui.min.css dist/metrics.json
+//go:embed demo/index.html demo/demo.min.css demo/llms.txt demo/llms-full.txt dist/kitze-ui.min.js dist/kitze-ui.min.css dist/metrics.json
 var assets embed.FS
 
 type gzipResponseWriter struct {
@@ -86,6 +86,7 @@ func serveEmbedded(fsys fs.FS, filePath, defaultCC string) http.HandlerFunc {
 		if r.URL.Query().Get("v") != "" {
 			cc = "public, max-age=31536000, immutable"
 		}
+		w.Header().Set("Access-Control-Allow-Origin", "*")
 		writeBytes(w, r, data, ctype, cc)
 	}
 }
@@ -125,6 +126,8 @@ func main() {
 	})
 
 	mux.HandleFunc("/demo.min.css", serveEmbedded(assets, "demo/demo.min.css", "public, max-age=60"))
+	mux.HandleFunc("/llms.txt", serveEmbedded(assets, "demo/llms.txt", "public, max-age=300"))
+	mux.HandleFunc("/llms-full.txt", serveEmbedded(assets, "demo/llms-full.txt", "public, max-age=300"))
 
 	mux.HandleFunc("/dist/", func(w http.ResponseWriter, r *http.Request) {
 		clean := strings.TrimPrefix(path.Clean(r.URL.Path), "/")

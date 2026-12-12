@@ -15,6 +15,8 @@ COPY go.mod main.go ./
 COPY --from=assets /app/dist ./dist
 COPY --from=assets /app/demo/index.html ./demo/index.html
 COPY --from=assets /app/demo/demo.min.css ./demo/demo.min.css
+COPY --from=assets /app/demo/llms.txt ./demo/llms.txt
+COPY --from=assets /app/demo/llms-full.txt ./demo/llms-full.txt
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /server .
 
 FROM alpine:3.21

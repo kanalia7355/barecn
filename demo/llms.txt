@@ -1,0 +1,73 @@
+# Kitze UI — Basecoat (Zero-React)
+
+> Zero-React 1:1 port of ui.kitze built on Tailwind CSS v4, Basecoat CSS, native `<dialog>`, Popover API, and `data-kitze-*` HTML attributes (with `<kitze-*>` Custom Element aliases). Zero React, zero Shadow DOM, zero Framer Motion, zero Radix, zero Vaul.
+
+## Docs & Machine-Readable Endpoints
+
+- [Interactive Docs & Playground](https://basecoat.kitze.io): Desktop & Mobile Sheet Mode previews, View HTML, Copy HTML, Copy for Bot.
+- [Full Agent Spec (llms-full.txt)](https://basecoat.kitze.io/llms-full.txt): Complete install guide, every `data-kitze-*` attribute, `<kitze-*>` alias, CSS class, `window.kitzeUI.*` API, and copy-paste HTML patterns.
+- [Bundle Metrics JSON](https://basecoat.kitze.io/dist/metrics.json): Exact minified, gzip, and brotli byte counts.
+- [Compiled CSS](https://basecoat.kitze.io/dist/kitze-ui.min.css): Tailwind v4 + Basecoat CSS + ui.kitze components.
+- [Compiled JS](https://basecoat.kitze.io/dist/kitze-ui.min.js): Complete zero-React ES module runtime.
+- [React Original (ui.kitze.io)](https://ui.kitze.io): React + shadcn + Base UI counterpart.
+
+## Quick Install
+
+Include the compiled CSS and ES module JS in any HTML page (Go templates, HTMX, Rails, Astro, PHP, or static HTML):
+
+```html
+<link rel="stylesheet" href="https://basecoat.kitze.io/dist/kitze-ui.min.css" />
+<script type="module" src="https://basecoat.kitze.io/dist/kitze-ui.min.js"></script>
+```
+
+Or self-host `dist/kitze-ui.min.css` and `dist/kitze-ui.min.js`. The runtime auto-initializes on `DOMContentLoaded` and watches the DOM with `MutationObserver` so dynamically swapped fragments (HTMX, Turbo, Alpine) work with zero extra calls. Call `window.kitzeUI.init(root)` only if manually hydrating detached fragments.
+
+## Core Conventions
+
+1. **Zero Shadow DOM**: Standard Tailwind v4 utilities and Basecoat classes (`.btn`, `.input`, `.card`, `.badge`, `.kbd`, `.label`, `.accordion`, `.toaster`) style everything directly.
+2. **Automatic Responsive Switching (8/8 Responsive Primitives)**: Below `768px` (or when `kitzeUI.setForceMobile(true)` / `<button data-kitze-mobile-toggle>` is active), `ResponsiveDialog`, `ResponsiveDropdownMenu`, `ResponsiveContextMenu`, `ResponsiveSelect`, `AdvancedSelect`, `PickerPopover`/`ResponsivePopover`, `SimpleTooltip`, `ResponsiveSegmentedControl`, `UIAlert`, `Command`, and `EmojiIconPicker` automatically transform into 1:1 pointer-tracked swipe-to-dismiss bottom sheets. Add `data-mobile-view="keep"` or `data-responsive="false"` to opt out.
+3. **2-Step Destructive Menu Items**: Add `data-confirm-inline` to any `[role="menuitem"]`. First click turns it destructive ("Sure? Click again") without closing the menu; second click fires `kitze:confirmed-delete`. `⌘/Ctrl+click` bypasses inline confirmation.
+4. **Imperative API (`window.kitzeUI`)**: `dialog()`, `alert()`, `confirm()`, `confirmDelete()`, `toast()`, `setTheme()`, `toggleTheme()`, `open()`, `close()`, `toggle()`, `closeClosest()`, `isMobile()`, `setForceMobile()`, `toggleForceMobile()`, `init()`.
+
+## Components Index
+
+### Responsive (8)
+- [ResponsiveDialog / BottomDrawer](https://basecoat.kitze.io/#comp-responsive-drawer): `<dialog data-kitze-responsive-drawer>` — Centered modal on desktop, swipe bottom sheet on mobile.
+- [ResponsiveDropdownMenu](https://basecoat.kitze.io/#comp-dropdown): `<div data-kitze-dropdown>` — Anchored popover menu on desktop, bottom drawer menu on mobile, 2-step `data-confirm-inline`.
+- [ResponsiveContextMenu](https://basecoat.kitze.io/#comp-context-menu): `<div data-kitze-context-menu>` — Right-click menu on desktop, 450ms long-press or button sheet on mobile.
+- [ResponsiveSelect / SimpleSelect](https://basecoat.kitze.io/#comp-select): `<div data-kitze-select>` — Searchable keyboard listbox + hidden form input + mobile sheet.
+- [AdvancedSelect (Multi-Select)](https://basecoat.kitze.io/#comp-multi-select): `<div data-kitze-multi-select>` — Multi-select with removable chips, live search, Select All / Clear.
+- [PickerPopover / ResponsivePopover](https://basecoat.kitze.io/#comp-popover): `<div data-kitze-popover data-responsive="true">` — Viewport-flipping Popover API on desktop, sheet on mobile.
+- [SimpleTooltip & HelpInfoCircle](https://basecoat.kitze.io/#comp-tooltip): `data-kitze-tooltip="..."` & `.kitze-help-circle` — Hover/focus top-layer tooltip on desktop, tap drawer or popover on mobile.
+- [ResponsiveSegmentedControl](https://basecoat.kitze.io/#comp-segmented-control): `<div data-kitze-segmented-control data-mobile-select="true">` — Gliding CSS-var pill on desktop, picker sheet on mobile.
+
+### Overlays & Feedback (3)
+- [UIAlert](https://basecoat.kitze.io/#comp-ui-alert): `kitzeUI.alert()`, `kitzeUI.confirm()`, `kitzeUI.confirmDelete({ confirmationText })` — Promise-returning responsive dialogs.
+- [Command / Spotlight](https://basecoat.kitze.io/#comp-command): `<dialog data-kitze-command data-shortcut>` — `⌘K` / `Ctrl+K` live-filtered command palette.
+- [Toast Stack](https://basecoat.kitze.io/#comp-toasts): `kitzeUI.toast({ title, description, category, action })` — Basecoat `.toaster` stack with hover-pause and action buttons.
+
+### Navigation & Search (3)
+- [TabPanels & Tabs](https://basecoat.kitze.io/#comp-tab-panels): `<div data-kitze-tab-panels>` / `<div data-kitze-tabs>` — SegmentedControl or tablist paired with animated panels.
+- [SearchBar & WithSearchBar](https://basecoat.kitze.io/#comp-with-search-bar): `<div data-kitze-search-bar>` / `<div data-kitze-with-search-bar>` — Inline search bar with clear button and Esc collapse.
+- [ScrollingHeader & PageHeader](https://basecoat.kitze.io/#comp-page-header): `<header data-kitze-scrolling-header>` & `.kitze-page-header` — Scroll-aware sticky header + 3-slot page bar.
+
+### Pickers (2)
+- [EmojiIconPicker](https://basecoat.kitze.io/#comp-emoji-icon-picker): `<div data-kitze-emoji-icon-picker>` — Combined Emoji + inline Lucide Icon + color swatch picker with 0 external icon requests.
+- [EmojiPicker & IconPicker](https://basecoat.kitze.io/#comp-single-pickers): `<div data-kitze-emoji-picker>` / `<div data-kitze-icon-picker>` — Single-mode emoji or icon pickers.
+
+### Forms & Inputs (3)
+- [Input (Affixes & Clear)](https://basecoat.kitze.io/#comp-input): `.kitze-input-wrap` + `data-kitze-input-clear` — Left/right affixes, live clear button, inline spinner.
+- [Checkbox, Switch & Radio](https://basecoat.kitze.io/#comp-controls): `.kitze-labeled-control`, `.kitze-radio-group` — Native HTML inputs styled with Basecoat.
+- [CustomButton](https://basecoat.kitze.io/#comp-custom-button): `.btn.kitze-btn` — Semantic `data-color` variants and `data-loading="true"` inline spinner.
+
+### Primitives & Display (8)
+- [CustomBadge & ProBadge](https://basecoat.kitze.io/#comp-badges): `.kitze-badge` (`soft`/`solid`/`outline`) & `.kitze-pro-badge`.
+- [ThemeSwitch](https://basecoat.kitze.io/#comp-theme-switch): `<button data-kitze-theme-switch data-variant="slider|minimal">` — Pure CSS twinkling-stars slider & minimal toggle.
+- [MacWindow](https://basecoat.kitze.io/#comp-mac-window): `.kitze-mac-window` — Dark/light macOS traffic-light frame.
+- [Spinners](https://basecoat.kitze.io/#comp-spinners): `.kitze-spinner`, `.kitze-fill-height-spinner`, `.kitze-full-page-spinner`.
+- [Kbd & KbdShortcutsList](https://basecoat.kitze.io/#comp-kbd): `.kitze-kbd-list`, `.kitze-kbd-row`, `.kitze-kbd-shortcuts`, `<kbd class="kbd">`.
+- [GradientText, HoverableIcon & FaviconImage](https://basecoat.kitze.io/#comp-display): `.kitze-gradient-text`, `.kitze-hoverable-icon`, `.kitze-favicon-image`.
+- [SocialLoginButton & PolarCheckoutButton](https://basecoat.kitze.io/#comp-brand-buttons): `.kitze-social-btn`, `.kitze-polar-btn`.
+- [SimpleAccordion](https://basecoat.kitze.io/#comp-accordion): Basecoat `<section class="accordion"><details>` — 0 bytes JS.
+
+Read the complete implementation guide at https://basecoat.kitze.io/llms-full.txt

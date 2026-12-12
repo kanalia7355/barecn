@@ -1,2 +1,336 @@
 @import "../src/kitze-ui.css";
 @source "./index.html";
+
+/* ============================================================================
+   ui.kitze / basecoat — Docs Shell & Warm Lime Palette (ui.kitze.io parity)
+   ============================================================================ */
+:root {
+  --background: hsl(48 25% 97%);
+  --foreground: hsl(150 10% 12%);
+  --card: hsl(48 25% 99%);
+  --card-foreground: hsl(150 10% 12%);
+  --popover: hsl(48 25% 99%);
+  --popover-foreground: hsl(150 10% 12%);
+  --primary: hsl(150 10% 12%);
+  --primary-foreground: hsl(48 25% 97%);
+  --secondary: hsl(48 14% 92%);
+  --secondary-foreground: hsl(150 10% 14%);
+  --muted: hsl(48 15% 93%);
+  --muted-foreground: hsl(140 4% 42%);
+  --accent: hsl(48 14% 90%);
+  --accent-foreground: hsl(150 10% 12%);
+  --border: hsl(48 10% 85%);
+  --input: hsl(48 10% 82%);
+  --ring: hsl(82 65% 42%);
+  --sidebar: hsl(48 18% 94%);
+  --sidebar-foreground: hsl(150 8% 24%);
+  --sidebar-accent: hsl(48 12% 89%);
+  --sidebar-accent-foreground: hsl(150 10% 12%);
+  --sidebar-border: hsl(48 10% 85%);
+  --docs-lime: #bef264;
+  --docs-lime-hover: #a3e635;
+  --docs-lime-ink: #18181b;
+  --docs-nav-active-bg: #e2eccd;
+  --docs-nav-active-fg: #304017;
+}
+
+.dark {
+  --background: hsl(150 7% 9%);
+  --foreground: hsl(48 10% 93%);
+  --card: hsl(150 6% 11%);
+  --card-foreground: hsl(48 10% 93%);
+  --popover: hsl(150 6% 12%);
+  --popover-foreground: hsl(48 10% 93%);
+  --primary: hsl(48 10% 93%);
+  --primary-foreground: hsl(150 7% 9%);
+  --secondary: hsl(150 5% 17%);
+  --secondary-foreground: hsl(48 10% 93%);
+  --muted: hsl(150 5% 16%);
+  --muted-foreground: hsl(140 4% 62%);
+  --accent: hsl(150 5% 19%);
+  --accent-foreground: hsl(48 10% 93%);
+  --border: hsl(150 5% 21%);
+  --input: hsl(150 5% 24%);
+  --ring: hsl(82 70% 62%);
+  --sidebar: hsl(150 6% 11%);
+  --sidebar-foreground: hsl(48 10% 88%);
+  --sidebar-accent: hsl(150 5% 17%);
+  --sidebar-accent-foreground: hsl(48 10% 94%);
+  --sidebar-border: hsl(150 5% 21%);
+  --docs-nav-active-bg: #2d3821;
+  --docs-nav-active-fg: #d3edaf;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.section-anchor {
+  scroll-margin-top: 5.25rem;
+}
+
+/* Docs shell */
+.docs-sidebar {
+  width: 268px;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+.docs-topbar {
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.docs-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--docs-lime);
+  color: var(--docs-lime-ink);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-6deg);
+  flex-shrink: 0;
+}
+
+.docs-primary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.55rem;
+  padding: 0.625rem 1rem;
+  background: var(--docs-lime);
+  color: var(--docs-lime-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid color-mix(in oklab, var(--docs-lime) 70%, #000 30%);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+.docs-primary-link:hover {
+  background: var(--docs-lime-hover);
+}
+.docs-primary-link:active {
+  transform: scale(0.98);
+}
+
+.docs-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.docs-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.45rem;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.docs-nav-link:hover {
+  background: var(--sidebar-accent);
+  color: var(--foreground);
+}
+.docs-nav-link.docs-nav-active,
+.docs-nav-link[aria-current="location"] {
+  background: var(--docs-nav-active-bg);
+  color: var(--docs-nav-active-fg);
+  font-weight: 600;
+}
+
+.docs-nav-sublink {
+  padding-left: 1.75rem;
+  font-size: 0.78rem;
+  padding-block: 0.36rem;
+}
+
+.docs-nav-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+.docs-nav-group > summary::-webkit-details-marker {
+  display: none;
+}
+.docs-nav-group > summary:hover {
+  color: var(--foreground);
+}
+.docs-nav-group > summary .docs-nav-chev {
+  transition: transform 160ms ease;
+}
+.docs-nav-group[open] > summary .docs-nav-chev {
+  transform: rotate(90deg);
+}
+
+/* Preview grid inside component cards */
+.docs-preview-grid {
+  background-color: color-mix(in oklab, var(--muted) 42%, var(--card));
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--foreground) 13%, transparent) 0.75px,
+    transparent 0.75px
+  );
+  background-size: 16px 16px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 1.25rem;
+}
+
+.docs-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden;
+}
+
+.docs-card-head {
+  padding: 1rem 1.25rem 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.docs-card-foot {
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--card);
+}
+
+/* Mobile sheet mode toggle pill */
+.mobile-mode-pill[data-active="true"] {
+  background: var(--docs-lime);
+  color: var(--docs-lime-ink);
+  border-color: color-mix(in oklab, var(--docs-lime) 70%, #000 30%);
+}
+.mobile-mode-pill[data-active="true"]:hover {
+  background: var(--docs-lime-hover);
+  color: var(--docs-lime-ink);
+}
+
+/* Copy buttons feedback */
+.docs-copy-btn[data-copied="true"] {
+  background: var(--docs-nav-active-bg);
+  color: var(--docs-nav-active-fg);
+  border-color: color-mix(in oklab, var(--docs-nav-active-fg) 35%, transparent);
+}
+
+/* Code viewer panels */
+.code-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.code-panel pre {
+  margin: 0;
+  max-width: 100%;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  line-height: 1.58;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+}
+
+.code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.code-tab-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.code-tab-btn {
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.code-tab-btn[aria-selected="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* Sidebar search input */
+.docs-sidebar-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.docs-sidebar-search input {
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 2rem 0 2rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.docs-sidebar-search input:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 20%, transparent);
+}
+
+.docs-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.55rem;
+  background: var(--docs-nav-active-bg);
+  color: var(--docs-nav-active-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

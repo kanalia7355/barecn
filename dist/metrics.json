@@ -10,20 +10,20 @@
   },
   {
     "file": "kitze-ui.min.css (Tailwind v4 + Basecoat + ui.kitze)",
-    "raw": "274.05 KB (280623 B)",
-    "gzip": "29.10 KB (29797 B)",
-    "brotli": "23.55 KB (24120 B)",
-    "rawBytes": 280623,
-    "gzipBytes": 29797,
-    "brotliBytes": 24120
+    "raw": "278.33 KB (285013 B)",
+    "gzip": "29.83 KB (30551 B)",
+    "brotli": "24.17 KB (24748 B)",
+    "rawBytes": 285013,
+    "gzipBytes": 30551,
+    "brotliBytes": 24748
   },
   {
     "file": "demo.min.css (with showcase utilities)",
-    "raw": "274.05 KB (280623 B)",
-    "gzip": "29.10 KB (29797 B)",
-    "brotli": "23.55 KB (24120 B)",
-    "rawBytes": 280623,
-    "gzipBytes": 29797,
-    "brotliBytes": 24120
+    "raw": "285.17 KB (292015 B)",
+    "gzip": "31.17 KB (31917 B)",
+    "brotli": "25.19 KB (25796 B)",
+    "rawBytes": 292015,
+    "gzipBytes": 31917,
+    "brotliBytes": 25796
   }
 ]
