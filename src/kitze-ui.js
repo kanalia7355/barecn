@@ -1,36 +1,66 @@
 /**
- * ui.kitze — Zero-React Web Platform Runtime
- * Tailwind v4 + Basecoat CSS + Native <dialog> + Popover API + data-kitze-* attributes
- * (with optional <kitze-*> Custom Element aliases).
- * Zero dependencies. No React, no Framer Motion, no Radix, no Vaul, no cmdk.
+ * ui.kitze — Complete 1:1 Zero-React Web Platform Runtime
+ * Tailwind v4 + Basecoat CSS + Native <dialog> + Popover API + data-kitze-*
+ * Zero Shadow DOM, Zero React, Zero Framer Motion, Zero Radix, Zero Vaul.
  */
 
 const MOBILE_MQ = "(max-width: 767.98px)";
-const INITIALIZED = new WeakSet();
-const CONTROLLERS = new WeakMap();
+const INIT = new WeakSet();
+const CTRL = new WeakMap();
+const SAVED = new WeakMap();
 
-const resolveElement = (idOrEl) =>
-  typeof idOrEl === "string" ? document.getElementById(idOrEl) : idOrEl;
-
-const getController = (el) => {
-  if (!el) return null;
-  if (CONTROLLERS.has(el)) return CONTROLLERS.get(el);
-  const innerDialog = el.querySelector?.("dialog");
-  return innerDialog ? CONTROLLERS.get(innerDialog) || null : null;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const h = (tag, cls, html) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html !== undefined) n.innerHTML = html;
+  return n;
 };
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const resolveEl = (x) => (typeof x === "string" ? document.getElementById(x) : x);
+const getCtrl = (el) => (el ? CTRL.get(el) || CTRL.get($("dialog", el)) || null : null);
 
-/* ---------------------------------------------------------------------------
-   1. [data-kitze-responsive-drawer] on <dialog> (alias: <kitze-responsive-drawer>)
-   Desktop (>= 768px): centered modal <dialog>
-   Mobile  (<  768px) or [data-force-mobile="true"]: 1:1 pointer-tracked sheet
-   --------------------------------------------------------------------------- */
+/* 1. Global Responsive Mode Helper */
+export const isMobile = () =>
+  document.documentElement.dataset.kitzeForceMobile === "true" || window.matchMedia(MOBILE_MQ).matches;
+
+function emitMobileChange() {
+  const forceMobile = document.documentElement.dataset.kitzeForceMobile === "true";
+  $$("[data-kitze-mobile-toggle]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(forceMobile));
+    b.dataset.active = String(forceMobile);
+  });
+  window.dispatchEvent(new CustomEvent("kitze:mobile-mode-change", { detail: { forceMobile, isMobile: isMobile() } }));
+}
+
+export function setForceMobile(on) {
+  if (on) document.documentElement.dataset.kitzeForceMobile = "true";
+  else delete document.documentElement.dataset.kitzeForceMobile;
+  emitMobileChange();
+}
+export const toggleForceMobile = () => setForceMobile(document.documentElement.dataset.kitzeForceMobile !== "true");
+window.matchMedia(MOBILE_MQ).addEventListener?.("change", emitMobileChange);
+
+/* Shared inline SVGs */
+const svg = (inner, w = 14, cls = "") =>
+  `<svg${cls ? ` class="${cls}"` : ""} width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const SVG_CHECK = svg('<path d="M20 6 9 17l-5-5"/>', 16, "kitze-select-check");
+const SVG_CHEV = svg('<path d="m6 9 6 6 6-6"/>', 14);
+const SVG_SEARCH = svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', 15);
+const SVG_X = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 14);
+const SUN_P = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+const MOON_P = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+
+/* 2. ResponsiveDrawer / BottomDrawer / SimpleDialog */
 function initResponsiveDrawer(dialog, eventTarget = dialog) {
-  if (!dialog || dialog.tagName !== "DIALOG" || INITIALIZED.has(dialog)) return;
-  INITIALIZED.add(dialog);
+  if (!dialog || dialog.tagName !== "DIALOG" || INIT.has(dialog)) return;
+  INIT.add(dialog);
   dialog.classList.add("kitze-responsive-drawer");
 
-  const panel = dialog.querySelector(".kitze-drawer-panel");
-  const body = dialog.querySelector(".kitze-drawer-body");
+  const panel = $(".kitze-drawer-panel", dialog);
+  const body = $(".kitze-drawer-body", dialog);
 
   const open = (opts = {}) => {
     if (dialog.open) return;
@@ -50,7 +80,6 @@ function initResponsiveDrawer(dialog, eventTarget = dialog) {
   const close = () => {
     if (!dialog.open || dialog.dataset.closing !== undefined) return;
     dialog.dataset.closing = "";
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finish = () => {
       if (dialog.open) dialog.close();
       delete dialog.dataset.closing;
@@ -62,698 +91,1417 @@ function initResponsiveDrawer(dialog, eventTarget = dialog) {
       dialog.style.setProperty("--drawer-swipe-progress", "0");
       eventTarget.dispatchEvent(new CustomEvent("kitze:close", { bubbles: true }));
     };
-    if (reduced) finish();
-    else window.setTimeout(finish, 260);
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? finish() : setTimeout(finish, 260);
   };
 
-  const toggle = (opts) => (dialog.open ? close() : open(opts));
-  const ctrl = { open, close, toggle };
-  CONTROLLERS.set(dialog, ctrl);
-  if (eventTarget !== dialog) CONTROLLERS.set(eventTarget, ctrl);
+  const ctrl = { open, close, toggle: (o) => (dialog.open ? close() : open(o)) };
+  CTRL.set(dialog, ctrl);
+  if (eventTarget !== dialog) CTRL.set(eventTarget, ctrl);
 
-  // Backdrop click & declarative close buttons
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog || e.target.closest("[data-kitze-close]")) close();
   });
-
-  // Intercept Escape for animated close
   dialog.addEventListener("cancel", (e) => {
     e.preventDefault();
     close();
   });
 
-  // 1:1 pointer-tracked swipe-to-dismiss with upward rubber-band & velocity
   if (panel) {
-    let dragging = false;
-    let startY = 0;
-    let currentY = 0;
-    let startTime = 0;
-    let pointerId = null;
+    let drag = false, y0 = 0, dy = 0, t0 = 0, pid = null;
+    const isSheet = () => dialog.dataset.mobileView !== "keep" && (dialog.dataset.forceMobile === "true" || isMobile());
 
-    const isSheetMode = () =>
-      dialog.dataset.forceMobile === "true" || window.matchMedia(MOBILE_MQ).matches;
-
-    const onPointerDown = (e) => {
-      if (!isSheetMode() || e.button > 0) return;
-      const onHandle = Boolean(
-        e.target.closest(".kitze-drawer-handle-bar, .kitze-drawer-header")
-      );
-      const canDragBody = !body || body.scrollTop <= 0;
-      if (!onHandle && !canDragBody) return;
-      if (
-        e.target.closest("a, button, input, textarea, select, [role='button']")
-      ) {
-        return;
-      }
-
-      dragging = true;
-      startY = e.clientY;
-      currentY = 0;
-      startTime = performance.now();
-      pointerId = e.pointerId;
-      dialog.dataset.swiping = "";
-      panel.setPointerCapture?.(pointerId);
-    };
-
-    const onPointerMove = (e) => {
-      if (!dragging || e.pointerId !== pointerId) return;
-      const dy = e.clientY - startY;
-      if (dy < 0 && body && body.scrollTop > 0) {
-        endDrag(false);
-        return;
-      }
-      // Rubber-band resistance upward, 1:1 tracking downward
-      currentY = dy < 0 ? dy * 0.18 : dy;
-      const h = Math.max(panel.offsetHeight, 240);
-      const progress = Math.max(0, Math.min(1, currentY / h));
-      dialog.style.setProperty("--drawer-swipe-y", `${currentY}px`);
-      dialog.style.setProperty("--drawer-swipe-progress", progress.toFixed(3));
-    };
-
-    const endDrag = (allowDismiss) => {
-      if (!dragging) return;
-      dragging = false;
+    const end = (dismiss) => {
+      if (!drag) return;
+      drag = false;
       delete dialog.dataset.swiping;
-      if (pointerId !== null) {
-        panel.releasePointerCapture?.(pointerId);
-        pointerId = null;
+      if (pid !== null) {
+        panel.releasePointerCapture?.(pid);
+        pid = null;
       }
-
-      const elapsed = Math.max(1, performance.now() - startTime);
-      const velocity = currentY / elapsed; // px/ms
-      const h = Math.max(panel.offsetHeight, 240);
-      const shouldClose =
-        allowDismiss && (currentY > h * 0.3 || (currentY > 40 && velocity > 0.45));
-
-      if (shouldClose) {
-        close();
-      } else {
+      const v = dy / Math.max(1, performance.now() - t0);
+      const mh = Math.max(panel.offsetHeight, 240);
+      if (dismiss && (dy > mh * 0.3 || (dy > 40 && v > 0.45))) close();
+      else {
         dialog.style.setProperty("--drawer-swipe-y", "0px");
         dialog.style.setProperty("--drawer-swipe-progress", "0");
       }
     };
 
-    panel.addEventListener("pointerdown", onPointerDown);
-    panel.addEventListener("pointermove", onPointerMove);
-    panel.addEventListener("pointerup", () => endDrag(true));
-    panel.addEventListener("pointercancel", () => endDrag(false));
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   2. [data-kitze-theme-switch] on <button> (alias: <kitze-theme-switch>)
-   --------------------------------------------------------------------------- */
-const SUN_SVG =
-  '<svg class="kitze-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-const MOON_SVG =
-  '<svg class="kitze-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-
-function initThemeSwitch(btn) {
-  if (!btn || INITIALIZED.has(btn)) return;
-  INITIALIZED.add(btn);
-
-  const variant = btn.dataset.variant || btn.getAttribute("variant") || "slider";
-  if (btn.tagName === "BUTTON" && !btn.getAttribute("type")) btn.type = "button";
-
-  if (!btn.children.length) {
-    if (variant === "minimal") {
-      btn.classList.add("kitze-theme-minimal");
-      btn.innerHTML = `${SUN_SVG.replace(/14/g, "16")}${MOON_SVG.replace(/14/g, "16")}`;
-    } else {
-      btn.classList.add("kitze-theme-slider");
-      btn.innerHTML =
-        '<span class="kitze-theme-stars" aria-hidden="true">' +
-        '<span style="left:10px;top:6px;width:2px;height:2px;animation-delay:0s"></span>' +
-        '<span style="left:5px;top:14px;width:1.5px;height:1.5px;animation-delay:0.3s"></span>' +
-        '<span style="left:13px;top:22px;width:2px;height:2px;animation-delay:0.6s"></span>' +
-        '<span style="left:19px;top:11px;width:1.5px;height:1.5px;animation-delay:0.9s"></span>' +
-        '<span style="left:24px;top:19px;width:2px;height:2px;animation-delay:1.2s"></span>' +
-        `</span><span class="kitze-theme-knob">${SUN_SVG}${MOON_SVG}</span>`;
-    }
-  } else {
-    btn.classList.add(variant === "minimal" ? "kitze-theme-minimal" : "kitze-theme-slider");
-  }
-
-  const sync = () => {
-    const dark = document.documentElement.classList.contains("dark");
-    btn.setAttribute("aria-pressed", String(dark));
-    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-  };
-
-  btn.addEventListener("click", () => {
-    toggleTheme();
-    sync();
-  });
-  window.addEventListener("kitze:theme-change", sync);
-  sync();
-}
-
-/* ---------------------------------------------------------------------------
-   3. [data-kitze-segmented-control] on <div> (alias: <kitze-segmented-control>)
-   --------------------------------------------------------------------------- */
-function initSegmentedControl(el) {
-  if (!el || INITIALIZED.has(el)) return;
-  INITIALIZED.add(el);
-
-  if (!el.getAttribute("role")) el.setAttribute("role", "tablist");
-  let indicator = el.querySelector(":scope > .kitze-seg-indicator");
-  if (!indicator) {
-    indicator = document.createElement("span");
-    indicator.className = "kitze-seg-indicator";
-    indicator.setAttribute("aria-hidden", "true");
-    el.prepend(indicator);
-  }
-
-  const tabs = () => Array.from(el.querySelectorAll(':scope > [role="tab"]'));
-
-  const positionIndicator = (active) => {
-    if (!active) return;
-    el.style.setProperty("--seg-x", `${active.offsetLeft}px`);
-    el.style.setProperty("--seg-w", `${active.offsetWidth}px`);
-  };
-
-  const select = (target, emit = true) => {
-    tabs().forEach((tab) => {
-      const active = tab === target;
-      tab.setAttribute("aria-selected", String(active));
-      tab.tabIndex = active ? 0 : -1;
+    panel.addEventListener("pointerdown", (e) => {
+      if (!isSheet() || e.button > 0) return;
+      const onHandle = Boolean(e.target.closest(".kitze-drawer-handle-bar, .kitze-drawer-header"));
+      if (!onHandle && body && body.scrollTop > 0) return;
+      if (e.target.closest("a, button, input, textarea, select, [role='button']")) return;
+      drag = true;
+      y0 = e.clientY;
+      dy = 0;
+      t0 = performance.now();
+      pid = e.pointerId;
+      dialog.dataset.swiping = "";
+      panel.setPointerCapture?.(pid);
     });
-    positionIndicator(target);
-    if (emit) {
-      el.dispatchEvent(
-        new CustomEvent("kitze:change", {
-          bubbles: true,
-          detail: { value: target.dataset.value ?? target.textContent.trim() },
-        })
-      );
-    }
-  };
-
-  el.addEventListener("click", (e) => {
-    const tab = e.target.closest('[role="tab"]');
-    if (tab && tab.parentElement === el && !tab.disabled) select(tab);
-  });
-
-  el.addEventListener("keydown", (e) => {
-    const list = tabs().filter((t) => !t.disabled);
-    const idx = list.indexOf(document.activeElement);
-    if (idx === -1) return;
-    let next = idx;
-    if (e.key === "ArrowRight") next = (idx + 1) % list.length;
-    else if (e.key === "ArrowLeft") next = (idx - 1 + list.length) % list.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = list.length - 1;
-    else return;
-    e.preventDefault();
-    list[next].focus();
-    select(list[next]);
-  });
-
-  const initial =
-    tabs().find((t) => t.getAttribute("aria-selected") === "true") || tabs()[0];
-  if (initial) requestAnimationFrame(() => select(initial, false));
-
-  const ro = new ResizeObserver(() => {
-    const active = tabs().find((t) => t.getAttribute("aria-selected") === "true");
-    if (active) positionIndicator(active);
-  });
-  ro.observe(el);
+    panel.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== pid) return;
+      const d = e.clientY - y0;
+      if (d < 0 && body && body.scrollTop > 0) return end(false);
+      dy = d < 0 ? d * 0.18 : d;
+      const p = Math.max(0, Math.min(1, dy / Math.max(panel.offsetHeight, 240)));
+      dialog.style.setProperty("--drawer-swipe-y", `${dy}px`);
+      dialog.style.setProperty("--drawer-swipe-progress", p.toFixed(3));
+    });
+    panel.addEventListener("pointerup", () => end(true));
+    panel.addEventListener("pointercancel", () => end(false));
+  }
 }
 
-/* ---------------------------------------------------------------------------
-   4. [data-kitze-tabs] on <div> (alias: <kitze-tabs>)
-   --------------------------------------------------------------------------- */
-function initTabs(el) {
-  if (!el || INITIALIZED.has(el)) return;
-  INITIALIZED.add(el);
+export function openDialog({
+  title = "",
+  description = "",
+  content = "",
+  html,
+  footer = null,
+  size = "md",
+  mobileView = "bottom-drawer",
+  forceMobile = false,
+  menuMode = false,
+  onMount,
+  onClose,
+} = {}) {
+  const dialog = h("dialog");
+  dialog.dataset.kitzeResponsiveDrawer = "";
+  dialog.dataset.size = size;
+  if (forceMobile) dialog.dataset.forceMobile = "true";
+  if (mobileView === "keep") dialog.dataset.mobileView = "keep";
 
-  const tablist = el.querySelector('[role="tablist"]');
-  const tabs = () =>
-    Array.from((tablist || el).querySelectorAll('[role="tab"]')).filter(
-      (t) => t.closest("[data-kitze-tabs], kitze-tabs") === el
+  const panel = h("div", "kitze-drawer-panel");
+  panel.append(h("div", "kitze-drawer-handle-bar", '<div class="kitze-drawer-handle"></div>'));
+
+  if (title || description) {
+    const hdr = h(
+      "div",
+      "kitze-drawer-header",
+      `<div>${title ? `<h3 class="kitze-drawer-title">${esc(title)}</h3>` : ""}${
+        description ? `<p class="kitze-drawer-desc">${esc(description)}</p>` : ""
+      }</div><button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">${SVG_X}</button>`
     );
-  const panels = () =>
-    Array.from(el.querySelectorAll('[role="tabpanel"]')).filter(
-      (p) => p.closest("[data-kitze-tabs], kitze-tabs") === el
-    );
+    panel.append(hdr);
+  }
 
-  const activate = (tab, emit = true) => {
-    const targetId = tab.getAttribute("aria-controls") || tab.dataset.tab;
-    tabs().forEach((t) => {
-      const active = t === tab;
-      t.setAttribute("aria-selected", String(active));
-      t.tabIndex = active ? 0 : -1;
-    });
-    panels().forEach((p) => {
-      const match = p.id === targetId || p.dataset.panel === targetId;
-      p.hidden = !match;
-    });
-    if (emit) {
-      el.dispatchEvent(
-        new CustomEvent("kitze:tab-change", {
-          bubbles: true,
-          detail: { value: targetId },
-        })
-      );
-    }
-  };
+  const body = h("div", menuMode ? "kitze-drawer-body kitze-drawer-menu" : "kitze-drawer-body");
+  const bodyContent = html ?? content;
+  if (typeof bodyContent === "string") body.innerHTML = bodyContent;
+  else if (bodyContent instanceof Node) body.append(bodyContent);
+  panel.append(body);
 
-  el.addEventListener("click", (e) => {
-    const tab = e.target.closest('[role="tab"]');
-    if (tab && tabs().includes(tab)) activate(tab);
-  });
+  if (footer) {
+    const f = h("div", "kitze-drawer-footer");
+    if (typeof footer === "string") f.innerHTML = footer;
+    else if (footer instanceof Node) f.append(footer);
+    panel.append(f);
+  }
 
-  el.addEventListener("keydown", (e) => {
-    const list = tabs();
-    const idx = list.indexOf(document.activeElement);
-    if (idx === -1) return;
-    let next = idx;
-    if (e.key === "ArrowRight") next = (idx + 1) % list.length;
-    else if (e.key === "ArrowLeft") next = (idx - 1 + list.length) % list.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = list.length - 1;
-    else return;
-    e.preventDefault();
-    list[next].focus();
-    activate(list[next]);
-  });
+  dialog.append(panel);
+  document.body.append(dialog);
+  initResponsiveDrawer(dialog);
+  const ctrl = CTRL.get(dialog);
 
-  const initial =
-    tabs().find((t) => t.getAttribute("aria-selected") === "true") || tabs()[0];
-  if (initial) activate(initial, false);
+  let done = false;
+  dialog.addEventListener(
+    "kitze:close",
+    () => {
+      if (done) return;
+      done = true;
+      onClose?.(body, dialog);
+      dialog.remove();
+    },
+    { once: true }
+  );
+
+  onMount?.(body, ctrl, dialog);
+  ctrl.open();
+  return { dialog, body, close: ctrl.close };
 }
 
-/* ---------------------------------------------------------------------------
-   5. [data-kitze-dropdown] & [data-kitze-popover] (aliases: <kitze-dropdown>, <kitze-popover>)
-   Native Popover API + smart viewport flip + 2-step Delete -> Sure? + Cmd/Ctrl bypass
-   --------------------------------------------------------------------------- */
-function positionAnchoredPopover(trigger, surface, align = "start") {
-  const rect = trigger.getBoundingClientRect();
-  const sRect = surface.getBoundingClientRect();
+function openSurfaceAsSheet(owner, surface, opts = {}) {
+  const nodes = Array.from(surface.childNodes);
+  return openDialog({
+    title: opts.title || owner.dataset.title || "",
+    forceMobile: true,
+    menuMode: opts.menuMode,
+    onMount: (body, ctrl) => {
+      body.append(...nodes);
+      opts.onOpen?.(body, ctrl.close);
+    },
+    onClose: (body) => {
+      $$("[data-confirming='true']", body).forEach(resetConfirmItem);
+      surface.append(...Array.from(body.childNodes));
+      opts.onClose?.();
+    },
+  });
+}
+
+/* 3. UIAlert: alert / confirm / confirmDelete */
+export function kitzeConfirm({
+  title = "Are you sure?",
+  description = "",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  variant = "default",
+  confirmationText = "",
+  alertOnly = false,
+} = {}) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let inp = null;
+    const bodyEl = confirmationText
+      ? h(
+          "div",
+          "space-y-2",
+          `<label class="label text-xs text-muted-foreground">Type <code class="font-mono font-semibold text-foreground">${esc(
+            confirmationText
+          )}</code> to confirm</label><input type="text" class="input" placeholder="${esc(confirmationText)}" autocomplete="off" />`
+        )
+      : "";
+    if (bodyEl) inp = $("input", bodyEl);
+
+    const foot = document.createDocumentFragment();
+    let cancelBtn = null;
+    if (!alertOnly) {
+      cancelBtn = h("button", "btn");
+      cancelBtn.type = "button";
+      cancelBtn.dataset.variant = "outline";
+      cancelBtn.textContent = cancelLabel;
+      foot.append(cancelBtn);
+    }
+    const okBtn = h("button", "btn");
+    okBtn.type = "button";
+    if (variant === "destructive") okBtn.dataset.variant = "destructive";
+    okBtn.textContent = confirmLabel;
+    if (confirmationText) okBtn.disabled = true;
+    foot.append(okBtn);
+
+    const finish = (val, closeFn) => {
+      if (settled) return;
+      settled = true;
+      closeFn?.();
+      resolve(val);
+    };
+
+    const { close } = openDialog({
+      title,
+      description,
+      size: "sm",
+      content: bodyEl,
+      footer: foot,
+      onMount: (b) => {
+        if (!confirmationText) b.style.display = "none";
+      },
+      onClose: () => finish(alertOnly ? true : false),
+    });
+
+    inp?.addEventListener("input", () => (okBtn.disabled = inp.value !== confirmationText));
+    inp?.addEventListener("keydown", (e) => e.key === "Enter" && !okBtn.disabled && okBtn.click());
+    cancelBtn?.addEventListener("click", () => finish(false, close));
+    okBtn.addEventListener("click", () => !okBtn.disabled && finish(true, close));
+    requestAnimationFrame(() => (inp || okBtn).focus());
+  });
+}
+
+export const kitzeAlert = ({ title = "Notice", description = "", okLabel = "OK" } = {}) =>
+  kitzeConfirm({ title, description, confirmLabel: okLabel, alertOnly: true });
+
+export const kitzeConfirmDelete = ({
+  title = "Confirm Delete",
+  itemName = "",
+  description = "",
+  confirmLabel = "Delete",
+  cancelLabel = "Cancel",
+  confirmationText = "",
+} = {}) =>
+  kitzeConfirm({
+    title,
+    description:
+      description ||
+      `Are you sure you want to delete ${itemName ? `"${itemName}"` : "this item"}? This action cannot be undone.`,
+    confirmLabel,
+    cancelLabel,
+    variant: "destructive",
+    confirmationText,
+  });
+
+/* 4. Anchored positioning & menu helpers */
+function placeAnchored(trigger, surface, align = "start", prefSide = "bottom") {
+  const r = trigger.getBoundingClientRect();
+  const s = surface.getBoundingClientRect();
   const pad = 8;
-  let top = rect.bottom + 6;
-  let flipped = false;
-  if (top + sRect.height > window.innerHeight - pad && rect.top - sRect.height - 6 > pad) {
-    top = rect.top - sRect.height - 6;
-    flipped = true;
+  let top = prefSide === "top" ? r.top - s.height - 6 : r.bottom + 6;
+  let side = prefSide;
+  if (side === "bottom" && top + s.height > innerHeight - pad && r.top - s.height - 6 > pad) {
+    top = r.top - s.height - 6;
+    side = "top";
+  } else if (side === "top" && top < pad && r.bottom + s.height + 6 < innerHeight - pad) {
+    top = r.bottom + 6;
+    side = "bottom";
   }
-  let left = align === "end" ? rect.right - sRect.width : rect.left;
-  left = Math.max(pad, Math.min(left, window.innerWidth - sRect.width - pad));
+  let left = align === "end" ? r.right - s.width : align === "center" ? r.left + (r.width - s.width) / 2 : r.left;
   surface.style.position = "fixed";
-  surface.style.top = `${top}px`;
-  surface.style.left = `${left}px`;
-  surface.dataset.side = flipped ? "top" : "bottom";
+  surface.style.top = `${Math.max(pad, Math.min(top, innerHeight - s.height - pad))}px`;
+  surface.style.left = `${Math.max(pad, Math.min(left, innerWidth - s.width - pad))}px`;
+  surface.dataset.side = side;
 }
-
-const CONFIRM_SAVED = new WeakMap();
 
 function resetConfirmItem(item) {
   delete item.dataset.confirming;
-  const saved = CONFIRM_SAVED.get(item);
-  if (saved) {
-    item.replaceChildren(...saved.map((n) => n.cloneNode(true)));
-  }
+  const nodes = SAVED.get(item);
+  if (nodes) item.replaceChildren(...nodes.map((n) => n.cloneNode(true)));
 }
 
-function initPopover(el) {
-  if (!el || INITIALIZED.has(el)) return;
-  INITIALIZED.add(el);
-
-  const trigger = el.querySelector("[data-popover-trigger]");
-  const surface = el.querySelector("[popover]");
-  if (!trigger || !surface) return;
-
-  surface.classList.add("kitze-popover-surface");
-  const align = el.dataset.align || el.getAttribute("align") || "start";
-  const place = () => positionAnchoredPopover(trigger, surface, align);
-
-  const onViewportChange = () => {
-    if (surface.matches(":popover-open")) place();
-  };
-
-  trigger.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (surface.matches(":popover-open")) surface.hidePopover();
-    else {
-      surface.showPopover();
-      place();
-    }
-  });
-
-  surface.addEventListener("toggle", (e) => {
-    const open = e.newState === "open";
-    trigger.setAttribute("aria-expanded", String(open));
-    if (open) {
-      place();
-      window.addEventListener("scroll", onViewportChange, true);
-      window.addEventListener("resize", onViewportChange);
-      const first = surface.querySelector('[role="menuitem"], input, button, a');
-      first?.focus();
-    } else {
-      window.removeEventListener("scroll", onViewportChange, true);
-      window.removeEventListener("resize", onViewportChange);
-      surface.querySelectorAll("[data-confirming='true']").forEach(resetConfirmItem);
-    }
-  });
-
-  surface.addEventListener("keydown", (e) => {
-    const items = Array.from(surface.querySelectorAll('[role="menuitem"]:not([disabled])'));
-    if (!items.length) return;
-    const idx = items.indexOf(document.activeElement);
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      items[(idx + 1) % items.length].focus();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      items[(idx - 1 + items.length) % items.length].focus();
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      items[0].focus();
-    } else if (e.key === "End") {
-      e.preventDefault();
-      items[items.length - 1].focus();
-    }
-  });
-
-  surface.addEventListener("click", (e) => {
-    if (e.target.closest("[data-kitze-close]")) {
-      surface.hidePopover();
-      return;
-    }
+function wireMenu(box, owner, closeFn) {
+  const onClick = (e) => {
+    if (e.target.closest("[data-kitze-close]")) return closeFn();
     const item = e.target.closest("[data-confirm-inline]");
     if (item) {
       const bypass = e.metaKey || e.ctrlKey;
       if (!bypass && item.dataset.confirming !== "true") {
         e.preventDefault();
         e.stopPropagation();
-        if (!CONFIRM_SAVED.has(item)) {
-          CONFIRM_SAVED.set(
-            item,
-            Array.from(item.childNodes).map((n) => n.cloneNode(true))
-          );
-        }
+        if (!SAVED.has(item)) SAVED.set(item, Array.from(item.childNodes).map((n) => n.cloneNode(true)));
         item.dataset.confirming = "true";
         item.textContent = item.dataset.confirmLabel || "Sure? Click again";
         return;
       }
       resetConfirmItem(item);
-      item.dispatchEvent(
-        new CustomEvent("kitze:confirmed-delete", {
-          bubbles: true,
-          detail: { bypassed: bypass },
-        })
-      );
-      surface.hidePopover();
-      return;
+      const detail = { bypassed: bypass, item };
+      if (owner.contains(item)) item.dispatchEvent(new CustomEvent("kitze:confirmed-delete", { bubbles: true, detail }));
+      else {
+        item.dispatchEvent(new CustomEvent("kitze:confirmed-delete", { bubbles: false, detail }));
+        owner.dispatchEvent(new CustomEvent("kitze:confirmed-delete", { bubbles: true, detail }));
+      }
+      return closeFn();
     }
-    if (e.target.closest('[role="menuitem"]')) {
-      surface.hidePopover();
+    if (e.target.closest('[role="menuitem"]')) closeFn();
+  };
+  const onKey = (e) => {
+    const items = $$('[role="menuitem"]:not([disabled])', box);
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
+    const map = { ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 };
+    if (e.key in map) {
+      e.preventDefault();
+      items[map[e.key]].focus();
+    }
+  };
+  box.addEventListener("click", onClick);
+  box.addEventListener("keydown", onKey);
+  return () => {
+    box.removeEventListener("click", onClick);
+    box.removeEventListener("keydown", onKey);
+  };
+}
+
+/* 5. ResponsiveDropdownMenu / PickerPopover / SimplePopover */
+function initPopover(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const trigger = $("[data-popover-trigger]", el);
+  const surface = $("[popover]", el);
+  if (!trigger || !surface) return;
+
+  surface.classList.add("kitze-popover-surface");
+  const isDropdown = el.hasAttribute("data-kitze-dropdown") || el.tagName === "KITZE-DROPDOWN";
+  const isPicker = el.hasAttribute("data-kitze-picker-popover");
+  const align = el.dataset.align || el.getAttribute("align") || "start";
+  const responsive = () =>
+    el.dataset.responsive !== "false" && el.dataset.mobileView !== "keep" && (el.dataset.responsive === "true" || isDropdown || isPicker);
+
+  let sheet = null;
+  const place = () => placeAnchored(trigger, surface, align);
+  const onVP = () => surface.matches(":popover-open") && place();
+  const close = () => {
+    if (sheet) {
+      sheet.close();
+      sheet = null;
+    } else if (surface.matches(":popover-open")) surface.hidePopover();
+  };
+
+  wireMenu(surface, el, () => surface.matches(":popover-open") && surface.hidePopover());
+
+  const open = () => {
+    if (responsive() && isMobile()) {
+      trigger.setAttribute("aria-expanded", "true");
+      let off;
+      sheet = openSurfaceAsSheet(el, surface, {
+        menuMode: isDropdown,
+        onOpen: (body, c) => {
+          off = wireMenu(body, el, c);
+          $('[role="menuitem"], input, button, a', body)?.focus();
+        },
+        onClose: () => {
+          off?.();
+          sheet = null;
+          trigger.setAttribute("aria-expanded", "false");
+        },
+      });
+    } else {
+      surface.showPopover();
+      place();
+    }
+  };
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    sheet || surface.matches(":popover-open") ? close() : open();
+  });
+  surface.addEventListener("toggle", (e) => {
+    const on = e.newState === "open";
+    trigger.setAttribute("aria-expanded", String(on));
+    if (on) {
+      place();
+      window.addEventListener("scroll", onVP, true);
+      window.addEventListener("resize", onVP);
+      $('[role="menuitem"], input, button, a', surface)?.focus();
+    } else {
+      window.removeEventListener("scroll", onVP, true);
+      window.removeEventListener("resize", onVP);
+      $$("[data-confirming='true']", surface).forEach(resetConfirmItem);
+    }
+  });
+  CTRL.set(el, { open, close, toggle: () => (sheet || surface.matches(":popover-open") ? close() : open()) });
+}
+
+/* 6. ResponsiveContextMenu / SimpleContextMenu */
+function initContextMenu(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const surface = $("[popover]", el);
+  if (!surface) return;
+  surface.setAttribute("popover", "manual");
+  surface.classList.add("kitze-popover-surface");
+  const zone = $("[data-context-trigger]", el) || el;
+  zone.classList.add("kitze-context-zone");
+
+  let sheet = null;
+  const onDocDown = (e) => {
+    if (!surface.contains(e.target)) close();
+  };
+  const onDocKey = (e) => {
+    if (e.key === "Escape") close();
+  };
+  const detachDoc = () => {
+    document.removeEventListener("pointerdown", onDocDown, true);
+    document.removeEventListener("keydown", onDocKey, true);
+  };
+  const close = () => {
+    detachDoc();
+    if (sheet) {
+      sheet.close();
+      sheet = null;
+    } else if (surface.matches(":popover-open")) surface.hidePopover();
+  };
+  wireMenu(surface, el, close);
+
+  const openSheet = () => {
+    if (sheet) return;
+    let off;
+    sheet = openSurfaceAsSheet(el, surface, {
+      title: el.dataset.title || "Actions",
+      menuMode: true,
+      onOpen: (b, c) => (off = wireMenu(b, el, c)),
+      onClose: () => {
+        off?.();
+        sheet = null;
+      },
+    });
+  };
+
+  const openAt = (x, y) => {
+    if (el.dataset.responsive !== "false" && isMobile()) return openSheet();
+    if (!surface.matches(":popover-open")) surface.showPopover();
+    const s = surface.getBoundingClientRect();
+    surface.style.position = "fixed";
+    surface.style.left = `${Math.max(8, Math.min(x, innerWidth - s.width - 8))}px`;
+    surface.style.top = `${Math.max(8, Math.min(y, innerHeight - s.height - 8))}px`;
+    $('[role="menuitem"]', surface)?.focus();
+    setTimeout(() => {
+      if (surface.matches(":popover-open")) {
+        document.addEventListener("pointerdown", onDocDown, true);
+        document.addEventListener("keydown", onDocKey, true);
+      }
+    }, 0);
+  };
+
+  zone.addEventListener("contextmenu", (e) => {
+    if (e.target.closest("[popover]")) return;
+    e.preventDefault();
+    openAt(e.clientX, e.clientY);
+  });
+
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-context-open]");
+    if (!btn) return;
+    e.stopPropagation();
+    if (el.dataset.responsive !== "false" && isMobile()) openSheet();
+    else {
+      const r = btn.getBoundingClientRect();
+      openAt(r.left, r.bottom + 4);
+    }
+  });
+
+  let timer = null, x0 = 0, y0 = 0, fired = false;
+  const cancel = () => timer && (clearTimeout(timer), (timer = null));
+  zone.addEventListener("pointerdown", (e) => {
+    if (!isMobile() || e.button > 0 || e.target.closest("[popover], button, a, input")) return;
+    fired = false;
+    x0 = e.clientX;
+    y0 = e.clientY;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      fired = true;
+      openSheet();
+    }, 450);
+  });
+  zone.addEventListener("pointermove", (e) => timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10 && cancel());
+  zone.addEventListener("pointerup", cancel);
+  zone.addEventListener("pointercancel", cancel);
+  zone.addEventListener("click", (e) => fired && ((fired = false), e.preventDefault(), e.stopPropagation()), true);
+  surface.addEventListener("toggle", (e) => e.newState !== "open" && $$("[data-confirming='true']", surface).forEach(resetConfirmItem));
+  CTRL.set(el, { open: openSheet, close });
+}
+
+/* 7. Shared Select & Multi-Select helpers */
+function enhanceOptions(surface) {
+  $$('[role="option"]', surface).forEach((o) => {
+    o.classList.add("kitze-select-option");
+    if (!$(".kitze-select-check", o)) {
+      const s = h("span");
+      s.style.cssText = "display:inline-flex;align-items:center;gap:.5rem";
+      s.append(...Array.from(o.childNodes));
+      o.append(s);
+      o.insertAdjacentHTML("beforeend", SVG_CHECK);
     }
   });
 }
 
-/* ---------------------------------------------------------------------------
-   6. [data-kitze-command] on <dialog> (alias: <kitze-command>)
-   --------------------------------------------------------------------------- */
-function initCommand(dialog, hostEl = dialog) {
-  if (!dialog || dialog.tagName !== "DIALOG" || INITIALIZED.has(dialog)) return;
-  INITIALIZED.add(dialog);
-  dialog.classList.add("kitze-command-dialog");
+function filterOptions(q, root) {
+  const n = q.trim().toLowerCase();
+  $$('[role="option"]', root).forEach((o) => {
+    const hay = `${o.dataset.label || ""} ${o.textContent} ${o.dataset.value || ""}`.toLowerCase();
+    o.hidden = Boolean(n && !hay.includes(n));
+  });
+}
 
-  const input = dialog.querySelector("input");
-  const emptyEl = dialog.querySelector("[data-command-empty]");
-  if (!input) return;
+function ensureSearch(surface, placeholder) {
+  let inp = $(".kitze-select-search input", surface);
+  if (!inp) {
+    const w = h("div", "kitze-select-search", `${SVG_SEARCH}<input type="text" placeholder="${esc(placeholder)}" aria-label="Filter options" />`);
+    surface.prepend(w);
+    inp = $("input", w);
+  }
+  return inp;
+}
 
-  const items = () => Array.from(dialog.querySelectorAll(".kitze-command-item"));
-  const groups = () => Array.from(dialog.querySelectorAll(".kitze-command-group"));
-  const visibleItems = () => items().filter((el) => !el.hidden);
+/* ResponsiveSelect / SimpleSelect ([data-kitze-select]) */
+function initSelect(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const trigger = $("[data-select-trigger]", el);
+  const surface = $("[popover]", el);
+  if (!trigger || !surface) return;
 
-  const setActive = (idx) => {
-    const list = visibleItems();
-    list.forEach((el, i) => {
-      el.setAttribute("aria-selected", String(i === idx));
-      if (i === idx) el.scrollIntoView({ block: "nearest" });
-    });
+  surface.classList.add("kitze-popover-surface");
+  const placeholder = el.dataset.placeholder || "Select an option...";
+  const searchInput = el.dataset.searchable === "true" ? ensureSearch(surface, el.dataset.searchPlaceholder || "Search...") : null;
+  enhanceOptions(surface);
+
+  let hidden = $('input[type="hidden"]', el);
+  if (el.dataset.name && !hidden) {
+    hidden = h("input");
+    hidden.type = "hidden";
+    hidden.name = el.dataset.name;
+    el.append(hidden);
+  }
+
+  let val = el.dataset.value || "", sheet = null, box = surface;
+
+  const render = () => {
+    const opts = $$('[role="option"]', box);
+    const sel = opts.find((o) => (o.dataset.value ?? "") === val);
+    const lbl = sel ? sel.dataset.label || sel.textContent.trim() : "";
+    trigger.innerHTML = lbl
+      ? `<span class="truncate">${esc(lbl)}</span>${SVG_CHEV}`
+      : `<span class="kitze-select-placeholder truncate">${esc(placeholder)}</span>${SVG_CHEV}`;
+    opts.forEach((o) => o.setAttribute("aria-selected", String(o === sel)));
+    if (hidden) hidden.value = val;
+    el.dataset.value = val;
   };
 
-  const filter = () => {
-    const q = input.value.trim().toLowerCase();
-    let shown = 0;
-    items().forEach((el) => {
-      const hay = `${el.textContent} ${el.dataset.keywords || ""}`.toLowerCase();
-      const match = !q || hay.includes(q);
-      el.hidden = !match;
-      if (match) shown++;
-    });
-    groups().forEach((g) => {
-      g.hidden = !g.querySelector(".kitze-command-item:not([hidden])");
-    });
-    if (emptyEl) emptyEl.hidden = shown > 0;
-    setActive(0);
+  const close = () => (sheet ? (sheet.close(), (sheet = null)) : surface.matches(":popover-open") && surface.hidePopover());
+  const pick = (o) => {
+    if (!o || o.disabled) return;
+    val = o.dataset.value ?? o.textContent.trim();
+    render();
+    hidden?.dispatchEvent(new Event("change", { bubbles: true }));
+    el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { value: val, label: o.dataset.label || o.textContent.trim() } }));
+    close();
   };
+
+  const wire = (r) => {
+    const onC = (e) => pick(e.target.closest('[role="option"]'));
+    const onI = (e) => e.target.matches(".kitze-select-search input") && filterOptions(e.target.value, r);
+    const onK = (e) => {
+      const vis = $$('[role="option"]:not([hidden]):not([disabled])', r);
+      if (!vis.length) return;
+      const cur = vis.findIndex((o) => o.dataset.highlighted === "true" || o === document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const next = e.key === "ArrowDown" ? (cur + 1) % vis.length : (cur - 1 + vis.length) % vis.length;
+        vis.forEach((o, i) => (o.dataset.highlighted = String(i === next)));
+        if (!e.target.matches("input")) vis[next].focus();
+        vis[next].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter" && cur >= 0) {
+        e.preventDefault();
+        pick(vis[cur]);
+      }
+    };
+    r.addEventListener("click", onC);
+    r.addEventListener("input", onI);
+    r.addEventListener("keydown", onK);
+    return () => {
+      r.removeEventListener("click", onC);
+      r.removeEventListener("input", onI);
+      r.removeEventListener("keydown", onK);
+    };
+  };
+  wire(surface);
 
   const open = () => {
-    input.value = "";
-    filter();
-    dialog.showModal();
-    input.focus();
+    if (searchInput) searchInput.value = "";
+    filterOptions("", surface);
+    if (el.dataset.responsive !== "false" && isMobile()) {
+      trigger.setAttribute("aria-expanded", "true");
+      let off;
+      sheet = openSurfaceAsSheet(el, surface, {
+        title: el.dataset.title || placeholder,
+        menuMode: true,
+        onOpen: (b) => {
+          box = b;
+          off = wire(b);
+          $(".kitze-select-search input", b)?.focus();
+        },
+        onClose: () => {
+          off?.();
+          box = surface;
+          sheet = null;
+          trigger.setAttribute("aria-expanded", "false");
+        },
+      });
+    } else {
+      surface.style.minWidth = `${Math.max(trigger.offsetWidth, 192)}px`;
+      surface.showPopover();
+      placeAnchored(trigger, surface, el.dataset.align || "start");
+      (searchInput || $('[role="option"][aria-selected="true"], [role="option"]', surface))?.focus();
+    }
   };
 
-  const close = () => {
-    if (dialog.open) dialog.close();
-  };
+  trigger.addEventListener("click", (e) => (e.stopPropagation(), sheet || surface.matches(":popover-open") ? close() : open()));
+  surface.addEventListener("toggle", (e) => trigger.setAttribute("aria-expanded", String(e.newState === "open")));
+  render();
+  CTRL.set(el, { open, close, getValue: () => val });
+}
 
-  const toggle = () => (dialog.open ? close() : open());
-  const ctrl = { open, close, toggle };
-  CONTROLLERS.set(dialog, ctrl);
-  if (hostEl !== dialog) CONTROLLERS.set(hostEl, ctrl);
+/* AdvancedSelect / Multi-Select ([data-kitze-multi-select]) */
+function initMultiSelect(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const trigger = $("[data-select-trigger]", el);
+  const surface = $("[popover]", el);
+  if (!trigger || !surface) return;
 
-  input.addEventListener("input", filter);
+  surface.classList.add("kitze-popover-surface");
+  const placeholder = el.dataset.placeholder || "Select items...";
+  const maxBadges = Number(el.dataset.maxBadges || 3);
+  const hiddenWrap = h("div");
+  hiddenWrap.hidden = true;
+  el.append(hiddenWrap);
 
-  input.addEventListener("keydown", (e) => {
-    const list = visibleItems();
-    if (!list.length) return;
-    const cur = Math.max(
-      0,
-      list.findIndex((el) => el.getAttribute("aria-selected") === "true")
+  ensureSearch(surface, "Search options...");
+  if (!$(".kitze-multi-footer", surface)) {
+    surface.append(
+      h(
+        "div",
+        "kitze-multi-footer",
+        '<div class="flex gap-1.5"><button type="button" class="btn" data-variant="ghost" data-size="xs" data-multi-all>Select all</button><button type="button" class="btn" data-variant="ghost" data-size="xs" data-multi-clear>Clear</button></div><button type="button" class="btn" data-variant="secondary" data-size="xs" data-kitze-close>Done</button>'
+      )
     );
-    if (e.key === "ArrowDown") {
+  }
+  enhanceOptions(surface);
+
+  const selected = new Set((el.dataset.value || "").split(",").map((s) => s.trim()).filter(Boolean));
+  let box = surface, sheet = null;
+
+  const sync = (emit = false) => {
+    const labels = [];
+    $$('[role="option"]', box).forEach((o) => {
+      const v = o.dataset.value ?? o.textContent.trim();
+      const on = selected.has(v);
+      o.setAttribute("aria-selected", String(on));
+      if (on) labels.push({ v, l: o.dataset.label || o.textContent.trim() });
+    });
+    hiddenWrap.innerHTML = el.dataset.name
+      ? Array.from(selected)
+          .map((v) => `<input type="hidden" name="${esc(el.dataset.name)}" value="${esc(v)}" />`)
+          .join("")
+      : "";
+    el.dataset.value = Array.from(selected).join(",");
+
+    const wrap = h("span", "kitze-multi-badges");
+    if (!labels.length) wrap.innerHTML = `<span class="kitze-select-placeholder">${esc(placeholder)}</span>`;
+    else {
+      labels.slice(0, maxBadges).forEach(({ v, l }) =>
+        wrap.append(h("span", "kitze-multi-chip", `<span>${esc(l)}</span><button type="button" class="kitze-multi-chip-x" data-rm="${esc(v)}" aria-label="Remove ${esc(l)}">×</button>`))
+      );
+      if (labels.length > maxBadges) wrap.append(h("span", "kitze-multi-chip", `+${labels.length - maxBadges} more`));
+    }
+    trigger.replaceChildren(wrap);
+    trigger.insertAdjacentHTML("beforeend", SVG_CHEV);
+    if (emit) el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { values: Array.from(selected), labels: labels.map((x) => x.l) } }));
+  };
+
+  const close = () => (sheet ? (sheet.close(), (sheet = null)) : surface.matches(":popover-open") && surface.hidePopover());
+  const wire = (r) => {
+    const onC = (e) => {
+      if (e.target.closest("[data-kitze-close]")) return close();
+      if (e.target.closest("[data-multi-all]")) {
+        $$('[role="option"]:not([hidden]):not([disabled])', r).forEach((o) => selected.add(o.dataset.value ?? o.textContent.trim()));
+        return sync(true);
+      }
+      if (e.target.closest("[data-multi-clear]")) {
+        selected.clear();
+        return sync(true);
+      }
+      const o = e.target.closest('[role="option"]');
+      if (o && !o.disabled) {
+        const v = o.dataset.value ?? o.textContent.trim();
+        selected.has(v) ? selected.delete(v) : selected.add(v);
+        sync(true);
+      }
+    };
+    const onI = (e) => e.target.matches(".kitze-select-search input") && filterOptions(e.target.value, r);
+    r.addEventListener("click", onC);
+    r.addEventListener("input", onI);
+    return () => {
+      r.removeEventListener("click", onC);
+      r.removeEventListener("input", onI);
+    };
+  };
+  wire(surface);
+
+  const open = () => {
+    const inp = $(".kitze-select-search input", surface);
+    if (inp) inp.value = "";
+    filterOptions("", surface);
+    if (el.dataset.responsive !== "false" && isMobile()) {
+      trigger.setAttribute("aria-expanded", "true");
+      let off;
+      sheet = openSurfaceAsSheet(el, surface, {
+        title: el.dataset.title || placeholder,
+        menuMode: true,
+        onOpen: (b) => {
+          box = b;
+          off = wire(b);
+          $(".kitze-select-search input", b)?.focus();
+        },
+        onClose: () => {
+          off?.();
+          box = surface;
+          sheet = null;
+          trigger.setAttribute("aria-expanded", "false");
+        },
+      });
+    } else {
+      surface.style.minWidth = `${Math.max(trigger.offsetWidth, 240)}px`;
+      surface.showPopover();
+      placeAnchored(trigger, surface, el.dataset.align || "start");
+      $(".kitze-select-search input", surface)?.focus();
+    }
+  };
+
+  trigger.addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-rm]");
+    if (rm) {
+      e.stopPropagation();
+      selected.delete(rm.dataset.rm);
+      return sync(true);
+    }
+    e.stopPropagation();
+    sheet || surface.matches(":popover-open") ? close() : open();
+  });
+  surface.addEventListener("toggle", (e) => trigger.setAttribute("aria-expanded", String(e.newState === "open")));
+  sync(false);
+  CTRL.set(el, { open, close, getValues: () => Array.from(selected) });
+}
+
+/* 8. SimpleTooltip / ConditionalTooltip / HelpInfoCircle */
+let tipEl = null;
+const getTip = () => {
+  if (!tipEl) {
+    tipEl = h("div", "kitze-tooltip-surface");
+    tipEl.setAttribute("popover", "manual");
+    tipEl.setAttribute("role", "tooltip");
+    document.body.append(tipEl);
+  }
+  return tipEl;
+};
+
+function initTooltip(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const text = () => (el.dataset.tooltipDisabled === "true" ? "" : (el.dataset.kitzeTooltip || "").trim());
+  const side = el.dataset.side || "top";
+
+  const show = () => {
+    const t = text();
+    if (!t || isMobile()) return;
+    const tip = getTip();
+    delete tip.dataset.interactive;
+    tip.textContent = t;
+    if (!tip.matches(":popover-open")) tip.showPopover();
+    placeAnchored(el, tip, "center", side);
+  };
+  const hide = () => tipEl && !tipEl.dataset.interactive && tipEl.matches(":popover-open") && tipEl.hidePopover();
+
+  el.addEventListener("mouseenter", show);
+  el.addEventListener("mouseleave", hide);
+  el.addEventListener("focusin", show);
+  el.addEventListener("focusout", hide);
+  el.addEventListener("click", (e) => {
+    const t = text();
+    if (!t || !isMobile()) return;
+    const mv = el.dataset.mobileView || "bottom-drawer";
+    if (mv === "keep") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (mv === "popover") {
+      const tip = getTip();
+      tip.dataset.interactive = "true";
+      tip.textContent = t;
+      if (!tip.matches(":popover-open")) tip.showPopover();
+      placeAnchored(el, tip, "center", side);
+      const off = (ev) => {
+        if (!tip.contains(ev.target) && !el.contains(ev.target)) {
+          tip.matches(":popover-open") && tip.hidePopover();
+          delete tip.dataset.interactive;
+          document.removeEventListener("pointerdown", off, true);
+        }
+      };
+      document.addEventListener("pointerdown", off, true);
+    } else {
+      openDialog({ title: el.dataset.title || "Info", html: `<p class="text-sm leading-relaxed">${esc(t)}</p>`, forceMobile: true, size: "sm" });
+    }
+  });
+}
+
+/* 9. ResponsiveSegmentedControl / SegmentedControl */
+function initSegmentedControl(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  if (!el.getAttribute("role")) el.setAttribute("role", "tablist");
+  if (!$(":scope > .kitze-seg-indicator", el)) {
+    const ind = h("span", "kitze-seg-indicator");
+    ind.setAttribute("aria-hidden", "true");
+    el.prepend(ind);
+  }
+
+  const mobSel = el.dataset.mobileSelect === "true";
+  const mobBtn = mobSel ? h("button", "kitze-seg-mobile-trigger") : null;
+  if (mobBtn) {
+    mobBtn.type = "button";
+    mobBtn.setAttribute("aria-haspopup", "listbox");
+    el.append(mobBtn);
+  }
+
+  const tabs = () => $$(":scope > [role='tab']", el);
+  const pos = (t) => {
+    if (!t || el.dataset.mobileActive === "true") return;
+    el.style.setProperty("--seg-x", `${t.offsetLeft}px`);
+    el.style.setProperty("--seg-w", `${t.offsetWidth}px`);
+  };
+  const select = (t, emit = true) => {
+    if (!t) return;
+    tabs().forEach((x) => {
+      x.setAttribute("aria-selected", String(x === t));
+      x.tabIndex = x === t ? 0 : -1;
+    });
+    pos(t);
+    if (mobBtn) mobBtn.innerHTML = `<span>${esc(t.textContent.trim())}</span>${SVG_CHEV}`;
+    if (emit) el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { value: t.dataset.value ?? t.textContent.trim() } }));
+  };
+  const syncMob = () => {
+    if (!mobSel) return;
+    const on = isMobile();
+    el.dataset.mobileActive = String(on);
+    if (!on) requestAnimationFrame(() => pos(tabs().find((t) => t.getAttribute("aria-selected") === "true")));
+  };
+
+  mobBtn?.addEventListener("click", () => {
+    const list = h("div");
+    list.setAttribute("role", "listbox");
+    list.style.cssText = "display:flex;flex-direction:column;gap:.125rem";
+    let closeFn;
+    tabs().forEach((tab) => {
+      const o = h("button", "kitze-select-option", `<span>${esc(tab.textContent.trim())}</span>${SVG_CHECK}`);
+      o.type = "button";
+      o.setAttribute("role", "option");
+      o.setAttribute("aria-selected", tab.getAttribute("aria-selected") || "false");
+      o.disabled = tab.disabled;
+      o.addEventListener("click", () => (select(tab, true), closeFn?.()));
+      list.append(o);
+    });
+    closeFn = openDialog({ title: el.dataset.title || "Choose option", content: list, forceMobile: true, menuMode: true }).close;
+  });
+  if (mobSel) window.addEventListener("kitze:mobile-mode-change", syncMob);
+
+  el.addEventListener("click", (e) => {
+    const t = e.target.closest('[role="tab"]');
+    if (t && t.parentElement === el && !t.disabled) select(t);
+  });
+  el.addEventListener("keydown", (e) => {
+    const list = tabs().filter((t) => !t.disabled);
+    const i = list.indexOf(document.activeElement);
+    if (i === -1) return;
+    const map = { ArrowRight: (i + 1) % list.length, ArrowLeft: (i - 1 + list.length) % list.length, Home: 0, End: list.length - 1 };
+    if (e.key in map) {
       e.preventDefault();
-      setActive((cur + 1) % list.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActive((cur - 1 + list.length) % list.length);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const target = list[cur];
-      close();
-      target?.click();
+      list[map[e.key]].focus();
+      select(list[map[e.key]]);
     }
   });
 
-  dialog.addEventListener("click", (e) => {
-    if (e.target === dialog || e.target.closest(".kitze-command-item")) close();
-  });
+  const initial = tabs().find((t) => t.getAttribute("aria-selected") === "true") || tabs()[0];
+  syncMob();
+  if (initial) requestAnimationFrame(() => select(initial, false));
+  new ResizeObserver(() => pos(tabs().find((t) => t.getAttribute("aria-selected") === "true"))).observe(el);
+}
 
-  const hasShortcut =
-    dialog.hasAttribute("data-shortcut") ||
-    hostEl.hasAttribute("shortcut") ||
-    hostEl.hasAttribute("data-shortcut");
-  if (hasShortcut) {
+/* 10. TabPanels & Tabs */
+function initTabs(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const scope = "[data-kitze-tabs], [data-kitze-tab-panels], kitze-tabs";
+  const tl = $('[role="tablist"], [data-kitze-segmented-control]', el);
+  const tabs = () => $$('[role="tab"]', tl || el).filter((t) => t.closest(scope) === el);
+  const panels = () => $$('[role="tabpanel"]', el).filter((p) => p.closest(scope) === el);
+
+  const show = (k, emit = true) => {
+    panels().forEach((p) => (p.hidden = !(p.id === k || p.dataset.panel === k)));
+    if (emit) el.dispatchEvent(new CustomEvent("kitze:tab-change", { bubbles: true, detail: { value: k } }));
+  };
+  const activate = (t, emit = true) => {
+    const k = t.getAttribute("aria-controls") || t.dataset.tab || t.dataset.value;
+    tabs().forEach((x) => {
+      x.setAttribute("aria-selected", String(x === t));
+      x.tabIndex = x === t ? 0 : -1;
+    });
+    show(k, emit);
+  };
+
+  if (tl?.hasAttribute("data-kitze-segmented-control")) {
+    tl.addEventListener("kitze:change", (e) => show(e.detail.value, true));
+  } else {
+    el.addEventListener("click", (e) => {
+      const t = e.target.closest('[role="tab"]');
+      if (t && tabs().includes(t)) activate(t);
+    });
+    el.addEventListener("keydown", (e) => {
+      const list = tabs(), i = list.indexOf(document.activeElement);
+      if (i === -1) return;
+      const map = { ArrowRight: (i + 1) % list.length, ArrowLeft: (i - 1 + list.length) % list.length, Home: 0, End: list.length - 1 };
+      if (e.key in map) {
+        e.preventDefault();
+        list[map[e.key]].focus();
+        activate(list[map[e.key]]);
+      }
+    });
+  }
+  const initTab = tabs().find((t) => t.getAttribute("aria-selected") === "true") || tabs()[0];
+  if (initTab) activate(initTab, false);
+}
+
+/* 11. Command / Spotlight */
+function initCommand(dialog, host = dialog) {
+  if (!dialog || dialog.tagName !== "DIALOG" || INIT.has(dialog)) return;
+  INIT.add(dialog);
+  dialog.classList.add("kitze-command-dialog");
+  const input = $("input", dialog);
+  const empty = $("[data-command-empty]", dialog);
+  if (!input) return;
+
+  const vis = () => $$(".kitze-command-item", dialog).filter((e) => !e.hidden);
+  const setActive = (idx) =>
+    vis().forEach((e, i) => {
+      e.setAttribute("aria-selected", String(i === idx));
+      if (i === idx) e.scrollIntoView({ block: "nearest" });
+    });
+  const filter = () => {
+    const q = input.value.trim().toLowerCase();
+    let n = 0;
+    $$(".kitze-command-item", dialog).forEach((e) => {
+      const m = !q || `${e.textContent} ${e.dataset.keywords || ""}`.toLowerCase().includes(q);
+      e.hidden = !m;
+      if (m) n++;
+    });
+    $$(".kitze-command-group", dialog).forEach((g) => (g.hidden = !$(".kitze-command-item:not([hidden])", g)));
+    if (empty) empty.hidden = n > 0;
+    setActive(0);
+  };
+
+  const open = () => (input.value = "", filter(), dialog.showModal(), input.focus());
+  const close = () => dialog.open && dialog.close();
+  const ctrl = { open, close, toggle: () => (dialog.open ? close() : open()) };
+  CTRL.set(dialog, ctrl);
+  if (host !== dialog) CTRL.set(host, ctrl);
+
+  input.addEventListener("input", filter);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") return (e.preventDefault(), close());
+    const list = vis();
+    if (!list.length) return;
+    const c = Math.max(0, list.findIndex((x) => x.getAttribute("aria-selected") === "true"));
+    if (e.key === "ArrowDown") (e.preventDefault(), setActive((c + 1) % list.length));
+    else if (e.key === "ArrowUp") (e.preventDefault(), setActive((c - 1 + list.length) % list.length));
+    else if (e.key === "Enter") (e.preventDefault(), close(), list[c]?.click());
+  });
+  dialog.addEventListener("click", (e) => (e.target === dialog || e.target.closest(".kitze-command-item")) && close());
+  if (dialog.hasAttribute("data-shortcut") || host.hasAttribute("shortcut") || host.hasAttribute("data-shortcut")) {
     window.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        toggle();
+        ctrl.toggle();
       }
     });
   }
 }
 
-/* ---------------------------------------------------------------------------
-   7. Imperative Toast API on Basecoat .toaster / .toast stack
-   --------------------------------------------------------------------------- */
-const TOAST_ICONS = {
-  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
-  success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
-  warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
-  error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
-};
-
-function ensureToaster() {
-  let el = document.querySelector(".toaster[data-kitze-toaster], .toaster");
-  if (!el) {
-    el = document.createElement("ol");
-    el.className = "toaster";
-    el.dataset.kitzeToaster = "";
-    el.setAttribute("role", "region");
-    el.setAttribute("aria-label", "Notifications");
-    document.body.appendChild(el);
+/* 12. SearchBar, WithSearchBar, ScrollingHeader, InputClear */
+function initSearchBar(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  el.classList.add("kitze-search-bar");
+  const input = $("input", el);
+  if (!input) return;
+  let clr = $(".kitze-search-clear", el);
+  if (!clr) {
+    clr = h("button", "kitze-search-clear", SVG_X);
+    clr.type = "button";
+    clr.setAttribute("aria-label", "Clear search");
+    el.append(clr);
   }
-  return el;
+  const sync = () => {
+    clr.hidden = !input.value;
+    el.dispatchEvent(new CustomEvent("kitze:search", { bubbles: true, detail: { value: input.value } }));
+  };
+  clr.addEventListener("mousedown", (e) => e.preventDefault());
+  clr.addEventListener("click", () => ((input.value = ""), sync(), input.focus()));
+  input.addEventListener("input", sync);
+  input.addEventListener("keydown", (e) => e.key === "Escape" && input.value && (e.preventDefault(), (input.value = ""), sync()));
+  clr.hidden = !input.value;
 }
 
+function initWithSearchBar(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const trigger = $("[data-search-trigger]", el);
+  const input = $("[data-search-panel] input", el);
+  const clr = $("[data-search-clear]", el);
+  if (!trigger || !input) return;
+
+  const set = (on, focusBack) => {
+    el.dataset.searching = String(on);
+    on ? requestAnimationFrame(() => input.focus()) : focusBack && trigger.focus();
+  };
+  const sync = () => {
+    if (clr) clr.hidden = !input.value;
+    el.dispatchEvent(new CustomEvent("kitze:search", { bubbles: true, detail: { value: input.value } }));
+  };
+  trigger.addEventListener("click", () => set(true));
+  clr?.addEventListener("mousedown", (e) => e.preventDefault());
+  clr?.addEventListener("click", () => ((input.value = ""), sync(), input.focus()));
+  if (clr) clr.hidden = !input.value;
+  input.addEventListener("input", sync);
+  input.addEventListener("blur", () => !input.value && set(false));
+  input.addEventListener("keydown", (e) => e.key === "Escape" && (e.preventDefault(), (input.value = ""), sync(), set(false, true)));
+}
+
+function initScrollingHeader(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const th = Number(el.dataset.threshold || 24);
+  const upd = () => (el.dataset.scrolled = String(window.scrollY > th));
+  window.addEventListener("scroll", upd, { passive: true });
+  upd();
+}
+
+function initInputClear(wrap) {
+  if (!wrap || INIT.has(wrap)) return;
+  INIT.add(wrap);
+  const inp = $("input", wrap), clr = $("[data-clear-btn]", wrap);
+  if (!inp || !clr) return;
+  const sync = () => (clr.hidden = !inp.value);
+  clr.addEventListener("mousedown", (e) => e.preventDefault());
+  clr.addEventListener("click", () => ((inp.value = ""), sync(), inp.dispatchEvent(new Event("input", { bubbles: true })), inp.focus()));
+  inp.addEventListener("input", sync);
+  sync();
+}
+
+/* 13. EmojiIconPicker / EmojiPicker / IconPicker */
+const EMOJIS = [
+  ["🚀", "rocket launch"], ["⚡", "zap fast"], ["🔥", "fire hot"], ["✨", "sparkles ai"],
+  ["🎯", "target goal"], ["💡", "idea bulb"], ["🎨", "palette art"], ["🧩", "puzzle"],
+  ["🛠️", "tools build"], ["📦", "package box"], ["🔐", "lock secure"], ["🌍", "globe web"],
+  ["💬", "chat msg"], ["📣", "announce"], ["📊", "chart stats"], ["📅", "calendar"],
+  ["⏰", "clock time"], ["🔔", "bell alert"], ["❤️", "heart love"], ["⭐", "star fav"],
+  ["🎉", "party"], ["🧠", "brain ai"], ["💻", "code dev"], ["📱", "mobile phone"],
+  ["🏠", "home"], ["📁", "folder"], ["📝", "note edit"], ["🔍", "search"],
+  ["⚙️", "settings"], ["🧪", "test lab"], ["🌈", "rainbow"], ["☕", "coffee"],
+];
+
+const ICONS = {
+  rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  sparkles: '<path d="M10 15.5a2 2 0 0 0-1.5-1.5L2.4 12.5a.5.5 0 0 1 0-1l6.1-1.5A2 2 0 0 0 10 8.5l1.5-6.1a.5.5 0 0 1 1 0L14 8.5a2 2 0 0 0 1.5 1.5l6.1 1.5a.5.5 0 0 1 0 1L15.5 14a2 2 0 0 0-1.5 1.5l-1.5 6.1a.5.5 0 0 1-1 0z"/>',
+  star: '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+  heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9l-2.5-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.7 9-4.2-1.5-8.3-4-8.3-9V6l8-3 8 3z"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9m4.3 13a2 2 0 0 0 3.4 0"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+  layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 21v-8"/>',
+  cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/>',
+  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+};
+const COLORS = ["#6366f1", "#2563eb", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0891b2", "#52525b"];
+
+function initEmojiIconPicker(el) {
+  if (!el || INIT.has(el)) return;
+  INIT.add(el);
+  const mode = el.hasAttribute("data-kitze-emoji-picker") ? "emoji" : el.hasAttribute("data-kitze-icon-picker") ? "icon" : "both";
+  const st = {
+    tab: el.dataset.kind || (mode === "icon" ? "icon" : "emoji"),
+    kind: el.dataset.kind || (mode === "icon" ? "icon" : "emoji"),
+    value: el.dataset.value || (mode === "icon" ? "rocket" : "🚀"),
+    color: el.dataset.color || COLORS[0],
+    q: "",
+  };
+
+  let trigger = $("[data-picker-trigger]", el);
+  if (!trigger) {
+    trigger = h("button", "btn");
+    trigger.type = "button";
+    trigger.dataset.variant = "outline";
+    trigger.dataset.pickerTrigger = "";
+    el.append(trigger);
+  }
+  let hidden = $('input[type="hidden"]', el);
+  if (el.dataset.name && !hidden) {
+    hidden = h("input");
+    hidden.type = "hidden";
+    hidden.name = el.dataset.name;
+    el.append(hidden);
+  }
+  const surface = h("div", "kitze-popover-surface");
+  surface.setAttribute("popover", "auto");
+  el.append(surface);
+
+  const renderTrigger = () => {
+    trigger.innerHTML =
+      st.kind === "icon"
+        ? `<span class="kitze-picked-preview" style="background:${st.color}22;color:${st.color}">${svg(ICONS[st.value] || ICONS.sparkles, 16)}</span><span>${esc(st.value)}</span>${SVG_CHEV}`
+        : `<span class="kitze-picked-preview">${st.value}</span><span>${esc(el.dataset.label || "Pick")}</span>${SVG_CHEV}`;
+    if (hidden) hidden.value = `${st.kind}:${st.value}`;
+    Object.assign(el.dataset, { kind: st.kind, value: st.value, color: st.color });
+  };
+
+  let sheet = null;
+  const close = () => (sheet ? (sheet.close(), (sheet = null)) : surface.matches(":popover-open") && surface.hidePopover());
+
+  const build = () => {
+    const panel = h("div", "kitze-picker-panel");
+    if (mode === "both") {
+      const seg = h("div", "", `<button type="button" role="tab" style="flex:1" data-value="emoji" aria-selected="${st.tab === "emoji"}">Emoji</button><button type="button" role="tab" style="flex:1" data-value="icon" aria-selected="${st.tab === "icon"}">Icon</button>`);
+      seg.dataset.kitzeSegmentedControl = "";
+      seg.style.width = "100%";
+      seg.addEventListener("kitze:change", (e) => ((st.tab = e.detail.value), renderGrid()));
+      panel.append(seg);
+      initSegmentedControl(seg);
+    }
+    const sb = h("div", "kitze-search-bar", `<span class="kitze-search-bar-icon">${SVG_SEARCH}</span><input type="text" placeholder="Search..." aria-label="Search picker" />`);
+    const si = $("input", sb);
+    const grid = h("div", "kitze-picker-grid");
+    const sw = h("div", "kitze-swatch-row");
+    COLORS.forEach((c) => {
+      const b = h("button", "kitze-swatch");
+      b.type = "button";
+      b.style.background = c;
+      b.setAttribute("aria-label", `Color ${c}`);
+      b.setAttribute("aria-selected", String(st.color === c));
+      b.addEventListener("click", () => {
+        st.color = c;
+        $$(".kitze-swatch", sw).forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+        renderGrid();
+        if (st.kind === "icon") (renderTrigger(), el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { ...st } })));
+      });
+      sw.append(b);
+    });
+    panel.append(sb, grid, sw);
+
+    const renderGrid = () => {
+      const q = st.q.trim().toLowerCase();
+      grid.innerHTML = "";
+      sw.hidden = st.tab !== "icon";
+      if (st.tab === "emoji") {
+        EMOJIS.filter(([, kw]) => !q || kw.includes(q)).forEach(([em, kw]) => {
+          const b = h("button", "kitze-picker-cell", em);
+          b.type = "button";
+          b.title = kw;
+          b.setAttribute("aria-selected", String(st.kind === "emoji" && st.value === em));
+          b.addEventListener("click", () => {
+            st.kind = "emoji";
+            st.value = em;
+            renderTrigger();
+            el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { ...st } }));
+            close();
+          });
+          grid.append(b);
+        });
+      } else {
+        Object.keys(ICONS).filter((k) => !q || k.includes(q)).forEach((k) => {
+          const b = h("button", "kitze-picker-cell", svg(ICONS[k], 18));
+          b.type = "button";
+          b.title = k;
+          b.style.color = st.color;
+          b.setAttribute("aria-selected", String(st.kind === "icon" && st.value === k));
+          b.addEventListener("click", () => {
+            st.kind = "icon";
+            st.value = k;
+            renderTrigger();
+            el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { ...st } }));
+            close();
+          });
+          grid.append(b);
+        });
+      }
+    };
+    si.addEventListener("input", () => ((st.q = si.value), renderGrid()));
+    renderGrid();
+    return { panel, si };
+  };
+
+  const open = () => {
+    st.q = "";
+    const { panel, si } = build();
+    if (el.dataset.responsive !== "false" && isMobile()) {
+      sheet = openDialog({
+        title: el.dataset.title || (mode === "emoji" ? "Choose Emoji" : mode === "icon" ? "Choose Icon" : "Emoji or Icon"),
+        content: panel,
+        forceMobile: true,
+        onClose: () => (sheet = null),
+      });
+    } else {
+      surface.replaceChildren(panel);
+      surface.showPopover();
+      placeAnchored(trigger, surface, el.dataset.align || "start");
+      requestAnimationFrame(() => si.focus());
+    }
+  };
+
+  trigger.addEventListener("click", (e) => (e.stopPropagation(), sheet || surface.matches(":popover-open") ? close() : open()));
+  renderTrigger();
+  CTRL.set(el, { open, close, getState: () => ({ ...st }) });
+}
+
+/* 14. ThemeSwitch */
+function initThemeSwitch(btn) {
+  if (!btn || INIT.has(btn)) return;
+  INIT.add(btn);
+  const v = btn.dataset.variant || btn.getAttribute("variant") || "slider";
+  if (btn.tagName === "BUTTON" && !btn.getAttribute("type")) btn.type = "button";
+  if (!btn.children.length) {
+    if (v === "minimal") {
+      btn.classList.add("kitze-theme-minimal");
+      btn.innerHTML = svg(SUN_P, 16, "kitze-icon-sun") + svg(MOON_P, 16, "kitze-icon-moon");
+    } else {
+      btn.classList.add("kitze-theme-slider");
+      btn.innerHTML =
+        '<span class="kitze-theme-stars" aria-hidden="true">' +
+        [[10, 6, 2, 0], [5, 14, 1.5, 0.3], [13, 22, 2, 0.6], [19, 11, 1.5, 0.9], [24, 19, 2, 1.2]]
+          .map(([l, t, s, d]) => `<span style="left:${l}px;top:${t}px;width:${s}px;height:${s}px;animation-delay:${d}s"></span>`)
+          .join("") +
+        `</span><span class="kitze-theme-knob">${svg(SUN_P, 14, "kitze-icon-sun")}${svg(MOON_P, 14, "kitze-icon-moon")}</span>`;
+    }
+  } else btn.classList.add(v === "minimal" ? "kitze-theme-minimal" : "kitze-theme-slider");
+
+  const sync = () => {
+    const dark = document.documentElement.classList.contains("dark");
+    btn.setAttribute("aria-pressed", String(dark));
+    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  };
+  btn.addEventListener("click", () => (toggleTheme(), sync()));
+  window.addEventListener("kitze:theme-change", sync);
+  sync();
+}
+
+/* 15. Toast API */
+const T_ICONS = {
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>',
+  success: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  warning: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4m0 4h.01"/>',
+  error: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6m0-6 6 6"/>',
+};
+
 function layoutToaster(host) {
-  const active = Array.from(
-    host.querySelectorAll('.toast:not([aria-hidden="true"])')
-  ).reverse();
-  const frontHeight = active[0]?.scrollHeight || 0;
-  let offset = 0;
-  active.forEach((toast, idx) => {
-    const h = toast.scrollHeight;
-    toast.style.setProperty("--toast-index", String(idx));
-    toast.style.setProperty("--toast-height", `${h}px`);
-    toast.style.setProperty("--toast-front-height", `${frontHeight}px`);
-    toast.style.setProperty("--toast-offset", `${offset}px`);
-    if (idx >= 3) toast.dataset.toastStackOverflow = "";
-    else delete toast.dataset.toastStackOverflow;
-    offset += h + 12;
+  const active = $$('.toast:not([aria-hidden="true"])', host).reverse();
+  const fh = active[0]?.scrollHeight || 0;
+  let off = 0;
+  active.forEach((t, i) => {
+    const th = t.scrollHeight;
+    t.style.setProperty("--toast-index", String(i));
+    t.style.setProperty("--toast-height", `${th}px`);
+    t.style.setProperty("--toast-front-height", `${fh}px`);
+    t.style.setProperty("--toast-offset", `${off}px`);
+    i >= 3 ? (t.dataset.toastStackOverflow = "") : delete t.dataset.toastStackOverflow;
+    off += th + 12;
   });
 }
 
-export function kitzeToast({
-  title = "",
-  description = "",
-  variant,
-  category,
-  duration = 4000,
-  action,
-} = {}) {
-  const host = ensureToaster();
-  const rawCat = category || variant || "info";
-  const cat = rawCat === "destructive" ? "error" : rawCat === "default" ? "info" : rawCat;
-
-  const li = document.createElement("li");
-  li.className = "toast";
+export function kitzeToast({ title = "", description = "", variant, category, duration = 4000, action } = {}) {
+  let host = $(".toaster[data-kitze-toaster], .toaster");
+  if (!host) {
+    host = h("ol", "toaster");
+    host.dataset.kitzeToaster = "";
+    host.setAttribute("role", "region");
+    host.setAttribute("aria-label", "Notifications");
+    document.body.append(host);
+  }
+  const raw = category || variant || "info";
+  const cat = raw === "destructive" ? "error" : raw === "default" ? "info" : raw;
+  const li = h("li", "toast");
   li.dataset.category = cat;
   li.setAttribute("role", cat === "error" ? "alert" : "status");
   li.setAttribute("aria-live", cat === "error" ? "assertive" : "polite");
-
-  const content = document.createElement("div");
-  content.className = "toast-content";
-  content.innerHTML = TOAST_ICONS[cat] || TOAST_ICONS.info;
-
-  const section = document.createElement("section");
-  const h2 = document.createElement("h2");
-  h2.textContent = title;
-  section.appendChild(h2);
-  if (description) {
-    const p = document.createElement("p");
-    p.textContent = description;
-    section.appendChild(p);
-  }
-
-  const footer = document.createElement("footer");
 
   const dismiss = () => {
     if (li.getAttribute("aria-hidden") === "true") return;
     li.setAttribute("aria-hidden", "true");
     layoutToaster(host);
-    window.setTimeout(() => {
-      li.remove();
-      layoutToaster(host);
-    }, 420);
+    setTimeout(() => (li.remove(), layoutToaster(host)), 420);
   };
 
-  if (action && action.label) {
-    const actBtn = document.createElement("button");
-    actBtn.type = "button";
-    actBtn.className = "btn";
-    actBtn.dataset.variant = "outline";
-    actBtn.dataset.toastAction = "";
-    actBtn.textContent = action.label;
-    actBtn.addEventListener("click", () => {
-      action.onClick?.();
-      dismiss();
-    });
-    footer.appendChild(actBtn);
+  const content = h(
+    "div",
+    "toast-content",
+    `${svg(T_ICONS[cat] || T_ICONS.info, 20)}<section><h2>${esc(title)}</h2>${description ? `<p>${esc(description)}</p>` : ""}</section><footer></footer>`
+  );
+  const foot = $("footer", content);
+  if (action?.label) {
+    const ab = h("button", "btn");
+    ab.type = "button";
+    ab.dataset.variant = "outline";
+    ab.dataset.toastAction = "";
+    ab.textContent = action.label;
+    ab.addEventListener("click", () => (action.onClick?.(), dismiss()));
+    foot.append(ab);
   }
-
-  const closeBtn = document.createElement("button");
-  closeBtn.type = "button";
-  closeBtn.className = "btn";
-  closeBtn.dataset.variant = "ghost";
-  closeBtn.dataset.size = "icon-sm";
-  closeBtn.setAttribute("aria-label", "Dismiss notification");
-  closeBtn.textContent = "×";
-  closeBtn.addEventListener("click", dismiss);
-  footer.appendChild(closeBtn);
-
-  content.append(section, footer);
-  li.appendChild(content);
-  host.appendChild(li);
+  const cb = h("button", "btn");
+  cb.type = "button";
+  cb.dataset.variant = "ghost";
+  cb.dataset.size = "icon-sm";
+  cb.setAttribute("aria-label", "Dismiss notification");
+  cb.textContent = "×";
+  cb.addEventListener("click", dismiss);
+  foot.append(cb);
+  li.append(content);
+  host.append(li);
   requestAnimationFrame(() => layoutToaster(host));
 
   if (duration > 0) {
-    let timer = window.setTimeout(dismiss, duration);
-    li.addEventListener("mouseenter", () => window.clearTimeout(timer));
-    li.addEventListener("mouseleave", () => {
-      timer = window.setTimeout(dismiss, 1800);
-    });
+    let tm = setTimeout(dismiss, duration);
+    li.addEventListener("mouseenter", () => clearTimeout(tm));
+    li.addEventListener("mouseleave", () => (tm = setTimeout(dismiss, 1800)));
   }
   return dismiss;
 }
 
-/* ---------------------------------------------------------------------------
-   8. Theme controller + declarative trigger delegation
-   --------------------------------------------------------------------------- */
+/* 16. Theme, global delegation, overlay helpers */
 export function setTheme(mode) {
-  const dark = mode === "dark";
-  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.classList.toggle("dark", mode === "dark");
   try {
     localStorage.setItem("kitze-theme", mode);
   } catch {}
   window.dispatchEvent(new CustomEvent("kitze:theme-change", { detail: { mode } }));
 }
+export const toggleTheme = () => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
 
-export function toggleTheme() {
-  setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+export function closeClosest(el) {
+  const pop = el?.closest?.("[popover]");
+  if (pop?.matches(":popover-open")) return pop.hidePopover();
+  const dlg = el?.closest?.("dialog");
+  if (dlg) closeKitze(dlg);
 }
+
+export const openKitze = (x, o) => {
+  const el = resolveEl(x);
+  if (!el) return;
+  const c = getCtrl(el);
+  c ? c.open(o) : typeof el.open === "function" ? el.open(o) : el.tagName === "DIALOG" && el.showModal();
+};
+export const closeKitze = (x) => {
+  const el = resolveEl(x);
+  if (!el) return;
+  const c = getCtrl(el);
+  c ? c.close() : typeof el.close === "function" && el.close();
+};
+export const toggleKitze = (x, o) => {
+  const el = resolveEl(x);
+  if (!el) return;
+  const c = getCtrl(el);
+  c ? c.toggle(o) : typeof el.toggle === "function" && el.toggle(o);
+};
 
 document.addEventListener("click", (e) => {
-  const trigger = e.target.closest("[data-kitze-open]");
-  if (!trigger) return;
-  const target = document.getElementById(trigger.dataset.kitzeOpen);
+  if (e.target.closest("[data-kitze-mobile-toggle]")) return toggleForceMobile();
+  const trig = e.target.closest("[data-kitze-open]");
+  if (!trig) return;
+  const target = document.getElementById(trig.dataset.kitzeOpen);
   if (!target) return;
-  const forceMobile =
-    trigger.dataset.kitzeForceMobile === "true" ? true : undefined;
-  openKitze(target, forceMobile !== undefined ? { forceMobile } : undefined);
+  openKitze(target, trig.dataset.kitzeForceMobile === "true" ? { forceMobile: true } : undefined);
 });
 
-export function openKitze(idOrEl, opts) {
-  const el = resolveElement(idOrEl);
-  if (!el) return;
-  const ctrl = getController(el);
-  if (ctrl) ctrl.open(opts);
-  else if (typeof el.open === "function") el.open(opts);
-  else if (el.tagName === "DIALOG") el.showModal();
-}
-
-export function closeKitze(idOrEl) {
-  const el = resolveElement(idOrEl);
-  if (!el) return;
-  const ctrl = getController(el);
-  if (ctrl) ctrl.close();
-  else if (typeof el.close === "function") el.close();
-}
-
-export function toggleKitze(idOrEl, opts) {
-  const el = resolveElement(idOrEl);
-  if (!el) return;
-  const ctrl = getController(el);
-  if (ctrl) ctrl.toggle(opts);
-  else if (typeof el.toggle === "function") el.toggle(opts);
-}
-
-/* ---------------------------------------------------------------------------
-   9. Auto-init(root) + MutationObserver for dynamic HTML (HTMX / fragments)
-   --------------------------------------------------------------------------- */
+/* 17. Auto-init + MutationObserver */
 const SELECTORS = [
-  ["[data-kitze-responsive-drawer]", (el) => initResponsiveDrawer(el)],
-  ["[data-kitze-dropdown], [data-kitze-popover]", (el) => initPopover(el)],
-  ["[data-kitze-segmented-control]", (el) => initSegmentedControl(el)],
-  ["[data-kitze-tabs]", (el) => initTabs(el)],
-  ["[data-kitze-command]", (el) => initCommand(el)],
-  ["[data-kitze-theme-switch]", (el) => initThemeSwitch(el)],
+  ["[data-kitze-responsive-drawer]", (e) => initResponsiveDrawer(e)],
+  ["[data-kitze-dropdown], [data-kitze-popover], [data-kitze-picker-popover]", initPopover],
+  ["[data-kitze-context-menu]", initContextMenu],
+  ["[data-kitze-select]", initSelect],
+  ["[data-kitze-multi-select]", initMultiSelect],
+  ["[data-kitze-tooltip]", initTooltip],
+  ["[data-kitze-segmented-control]", initSegmentedControl],
+  ["[data-kitze-tabs], [data-kitze-tab-panels]", initTabs],
+  ["[data-kitze-command]", (e) => initCommand(e)],
+  ["[data-kitze-search-bar]", initSearchBar],
+  ["[data-kitze-with-search-bar]", initWithSearchBar],
+  ["[data-kitze-scrolling-header]", initScrollingHeader],
+  ["[data-kitze-emoji-icon-picker], [data-kitze-emoji-picker], [data-kitze-icon-picker]", initEmojiIconPicker],
+  ["[data-kitze-theme-switch]", initThemeSwitch],
+  ["[data-kitze-input-clear]", initInputClear],
 ];
 
 export function init(root = document) {
@@ -762,117 +1510,61 @@ export function init(root = document) {
     if (root.nodeType === 1 && root.matches(sel)) fn(root);
     root.querySelectorAll?.(sel).forEach(fn);
   }
+  const forced = document.documentElement.dataset.kitzeForceMobile === "true";
+  $$("[data-kitze-mobile-toggle]", root).forEach((b) => {
+    b.setAttribute("aria-pressed", String(forced));
+    b.dataset.active = String(forced);
+  });
 }
 
-function boot() {
+const boot = () => {
   init(document);
   if (typeof MutationObserver !== "undefined" && document.documentElement) {
-    const mo = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        for (const node of m.addedNodes) {
-          if (node.nodeType === 1) init(node);
-        }
-      }
-    });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) init(n);
+    }).observe(document.documentElement, { childList: true, subtree: true });
   }
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", boot, { once: true });
-} else {
-  boot();
-}
-
-/* ---------------------------------------------------------------------------
-   10. Optional thin <kitze-*> Custom Element aliases
-   --------------------------------------------------------------------------- */
-const define = (tag, ctor) => {
-  if (!customElements.get(tag)) customElements.define(tag, ctor);
 };
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot, { once: true }) : boot();
 
-define(
-  "kitze-responsive-drawer",
-  class extends HTMLElement {
-    connectedCallback() {
-      const dialog = this.querySelector("dialog");
-      if (!dialog) return;
-      if (this.hasAttribute("size") && !dialog.dataset.size) {
-        dialog.dataset.size = this.getAttribute("size");
-      }
-      if (this.hasAttribute("data-force-mobile") && !dialog.dataset.forceMobile) {
-        dialog.dataset.forceMobile = this.getAttribute("data-force-mobile");
-      }
-      initResponsiveDrawer(dialog, this);
-    }
-    open(opts) { getController(this)?.open(opts); }
-    close() { getController(this)?.close(); }
-    toggle(opts) { getController(this)?.toggle(opts); }
+/* 18. Backwards-compatible <kitze-*> Custom Element aliases */
+const def = (t, c) => !customElements.get(t) && customElements.define(t, c);
+def("kitze-responsive-drawer", class extends HTMLElement {
+  connectedCallback() {
+    const d = $("dialog", this);
+    if (!d) return;
+    if (this.hasAttribute("size") && !d.dataset.size) d.dataset.size = this.getAttribute("size");
+    if (this.hasAttribute("data-force-mobile") && !d.dataset.forceMobile) d.dataset.forceMobile = this.getAttribute("data-force-mobile");
+    initResponsiveDrawer(d, this);
   }
-);
-
-define(
-  "kitze-theme-switch",
-  class extends HTMLElement {
-    connectedCallback() {
-      if (this._wired) return;
-      this._wired = true;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.variant = this.getAttribute("variant") || "slider";
-      this.appendChild(btn);
-      initThemeSwitch(btn);
-    }
+  open(o) { getCtrl(this)?.open(o); }
+  close() { getCtrl(this)?.close(); }
+  toggle(o) { getCtrl(this)?.toggle(o); }
+});
+def("kitze-theme-switch", class extends HTMLElement {
+  connectedCallback() {
+    if (this._w) return;
+    this._w = true;
+    const b = h("button");
+    b.type = "button";
+    b.dataset.variant = this.getAttribute("variant") || "slider";
+    this.append(b);
+    initThemeSwitch(b);
   }
-);
-
-define(
-  "kitze-segmented-control",
-  class extends HTMLElement {
-    connectedCallback() { initSegmentedControl(this); }
-  }
-);
-
-define(
-  "kitze-tabs",
-  class extends HTMLElement {
-    connectedCallback() { initTabs(this); }
-  }
-);
-
-define(
-  "kitze-popover",
-  class extends HTMLElement {
-    connectedCallback() { initPopover(this); }
-  }
-);
-
-define(
-  "kitze-dropdown",
-  class extends HTMLElement {
-    connectedCallback() { initPopover(this); }
-  }
-);
-
-define(
-  "kitze-command",
-  class extends HTMLElement {
-    connectedCallback() {
-      const dialog = this.querySelector("dialog");
-      if (dialog) initCommand(dialog, this);
-    }
-    open() { getController(this)?.open(); }
-    close() { getController(this)?.close(); }
-    toggle() { getController(this)?.toggle(); }
-  }
-);
+});
+def("kitze-segmented-control", class extends HTMLElement { connectedCallback() { initSegmentedControl(this); } });
+def("kitze-tabs", class extends HTMLElement { connectedCallback() { initTabs(this); } });
+def("kitze-popover", class extends HTMLElement { connectedCallback() { initPopover(this); } });
+def("kitze-dropdown", class extends HTMLElement { connectedCallback() { initPopover(this); } });
+def("kitze-command", class extends HTMLElement {
+  connectedCallback() { const d = $("dialog", this); if (d) initCommand(d, this); }
+  open() { getCtrl(this)?.open(); }
+  close() { getCtrl(this)?.close(); }
+  toggle() { getCtrl(this)?.toggle(); }
+});
 
 window.kitzeUI = {
-  init,
-  toast: kitzeToast,
-  setTheme,
-  toggleTheme,
-  open: openKitze,
-  close: closeKitze,
-  toggle: toggleKitze,
+  init, isMobile, setForceMobile, toggleForceMobile,
+  dialog: openDialog, alert: kitzeAlert, confirm: kitzeConfirm, confirmDelete: kitzeConfirmDelete,
+  toast: kitzeToast, setTheme, toggleTheme, open: openKitze, close: closeKitze, toggle: toggleKitze, closeClosest,
 };

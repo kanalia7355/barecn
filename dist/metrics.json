@@ -1,29 +1,29 @@
 [
   {
     "file": "kitze-ui.min.js (full zero-React runtime)",
-    "raw": "17.03 KB (17434 B)",
-    "gzip": "5.32 KB (5449 B)",
-    "brotli": "4.66 KB (4771 B)",
-    "rawBytes": 17434,
-    "gzipBytes": 5449,
-    "brotliBytes": 4771
+    "raw": "41.03 KB (42015 B)",
+    "gzip": "12.74 KB (13043 B)",
+    "brotli": "11.13 KB (11398 B)",
+    "rawBytes": 42015,
+    "gzipBytes": 13043,
+    "brotliBytes": 11398
   },
   {
     "file": "kitze-ui.min.css (Tailwind v4 + Basecoat + ui.kitze)",
-    "raw": "251.23 KB (257257 B)",
-    "gzip": "25.39 KB (25996 B)",
-    "brotli": "20.47 KB (20960 B)",
-    "rawBytes": 257257,
-    "gzipBytes": 25996,
-    "brotliBytes": 20960
+    "raw": "274.05 KB (280623 B)",
+    "gzip": "29.10 KB (29797 B)",
+    "brotli": "23.55 KB (24120 B)",
+    "rawBytes": 280623,
+    "gzipBytes": 29797,
+    "brotliBytes": 24120
   },
   {
     "file": "demo.min.css (with showcase utilities)",
-    "raw": "251.23 KB (257257 B)",
-    "gzip": "25.39 KB (25996 B)",
-    "brotli": "20.47 KB (20960 B)",
-    "rawBytes": 257257,
-    "gzipBytes": 25996,
-    "brotliBytes": 20960
+    "raw": "274.05 KB (280623 B)",
+    "gzip": "29.10 KB (29797 B)",
+    "brotli": "23.55 KB (24120 B)",
+    "rawBytes": 280623,
+    "gzipBytes": 29797,
+    "brotliBytes": 24120
   }
 ]

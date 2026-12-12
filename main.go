@@ -99,7 +99,11 @@ func main() {
 			http.NotFound(w, r)
 			return
 		}
-		serveEmbedded(assets, clean, "public, max-age=31536000, immutable")(w, r)
+		cc := "public, max-age=31536000, immutable"
+		if strings.HasSuffix(clean, ".json") {
+			cc = "public, max-age=60"
+		}
+		serveEmbedded(assets, clean, cc)(w, r)
 	})
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
