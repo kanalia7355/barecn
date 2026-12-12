@@ -387,9 +387,13 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
           ta.style.position = "fixed";
           ta.style.opacity = "0";
           document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          ta.remove();
+          try {
+            ta.select();
+            var ok = document.execCommand("copy");
+            if (!ok) throw new Error("Copy failed");
+          } finally {
+            ta.remove();
+          }
           resolve();
         });
       }
@@ -461,11 +465,16 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
       // Full agent instructions copy
       document.querySelectorAll("[data-copy-full-agent]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          fetch("/llms-full.txt").then(function (r) { return r.text(); }).then(function (txt) {
+          fetch("/llms-full.txt").then(function (r) {
+            if (!r.ok) throw new Error("Failed to fetch agent spec: " + r.status);
+            return r.text();
+          }).then(function (txt) {
             return copyText(txt);
           }).then(function () {
             flashBtn(btn, "Copied");
             window.barecn?.toast({ title: "Copied full agent spec", description: "Paste into Claude, Codex, Cursor, or Antigravity.", category: "success" });
+          }).catch(function () {
+            window.barecn?.toast({ title: "Could not copy full agent spec", category: "error" });
           });
         });
       });

@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestSponsorsStoreFetchSanitizeAndRender(t *testing.T) {
@@ -65,5 +67,70 @@ func TestSponsorsStoreFetchSanitizeAndRender(t *testing.T) {
 	compactHTML := string(renderCompactSponsorsHTML(list))
 	if !strings.Contains(compactHTML, "Supported by Kitze Sponsors") || !strings.Contains(compactHTML, "ether.fi") {
 		t.Fatalf("unexpected compact sponsors HTML: %s", compactHTML)
+	}
+}
+
+func TestSponsorsStoreListWaitsForWarmAsync(t *testing.T) {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if requests.Add(1) != 1 {
+			t.Error("unexpected duplicate sponsors request")
+			return
+		}
+		close(started)
+		<-release
+		_, _ = w.Write([]byte(`{"sponsors":[{"name":"Postiz","url":"https://postiz.com"}]}`))
+	}))
+	defer srv.Close()
+
+	store := newSponsorsStore(srv.URL, srv.Client())
+	store.WarmAsync()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		close(release)
+		t.Fatal("warm-up request did not start")
+	}
+
+	result := make(chan []kitzeSponsor, 1)
+	go func() { result <- store.List(context.Background()) }()
+	select {
+	case got := <-result:
+		close(release)
+		t.Fatalf("List returned before warm-up completed: %+v", got)
+	case <-time.After(50 * time.Millisecond):
+		close(release)
+	}
+
+	select {
+	case got := <-result:
+		if len(got) != 1 || got[0].Name != "Postiz" {
+			t.Fatalf("expected warmed sponsors, got %+v", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("List did not return after warm-up completed")
+	}
+}
+
+func TestSponsorsStoreRefreshPreservesCacheOnMissingOrNullSponsors(t *testing.T) {
+	for _, body := range []string{`{}`, `{"sponsors":null}`} {
+		t.Run(body, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write([]byte(body))
+			}))
+			defer srv.Close()
+
+			store := newSponsorsStore(srv.URL, srv.Client())
+			store.sponsors = []kitzeSponsor{{Name: "Postiz", URL: "https://postiz.com?ref=barecn"}}
+			store.fetchedAt = time.Now()
+			store.refresh(context.Background())
+
+			got := store.List(context.Background())
+			if len(got) != 1 || got[0].Name != "Postiz" {
+				t.Fatalf("expected cached sponsors to be preserved, got %+v", got)
+			}
+		})
 	}
 }

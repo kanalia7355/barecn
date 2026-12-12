@@ -11,7 +11,6 @@ import (
 	"os"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -41,10 +40,10 @@ type sponsorsStore struct {
 	httpClient *http.Client
 	ttl        time.Duration
 
-	mu         sync.RWMutex
-	sponsors   []kitzeSponsor
-	fetchedAt  time.Time
-	refreshing atomic.Bool
+	mu        sync.RWMutex
+	sponsors  []kitzeSponsor
+	fetchedAt time.Time
+	inflight  chan struct{}
 }
 
 func newSponsorsStore(apiURL string, client *http.Client) *sponsorsStore {
@@ -69,7 +68,9 @@ func (s *sponsorsStore) WarmAsync() {
 	if s.apiURL == "disabled" {
 		return
 	}
-	go s.refresh(context.Background())
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.startRefreshLocked(context.Background())
 }
 
 func (s *sponsorsStore) List(ctx context.Context) []kitzeSponsor {
@@ -77,37 +78,51 @@ func (s *sponsorsStore) List(ctx context.Context) []kitzeSponsor {
 		return nil
 	}
 
-	s.mu.RLock()
-	cached := s.sponsors
-	fetchedAt := s.fetchedAt
-	s.mu.RUnlock()
-
-	if !fetchedAt.IsZero() && time.Since(fetchedAt) < s.ttl {
-		return cached
+	s.mu.Lock()
+	if !s.fetchedAt.IsZero() {
+		defer s.mu.Unlock()
+		if time.Since(s.fetchedAt) >= s.ttl {
+			// Stale-while-revalidate: serve cached immediately, refresh in background.
+			s.startRefreshLocked(context.Background())
+		}
+		return s.sponsors
 	}
 
-	if !fetchedAt.IsZero() {
-		// Stale-while-revalidate: serve cached immediately, refresh in background.
-		go s.refresh(context.Background())
-		return cached
+	if s.inflight == nil {
+		// First fetch: bounded quick timeout so first page view stays fast.
+		fetchCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+		defer cancel()
+		s.startRefreshLocked(fetchCtx)
 	}
+	done := s.inflight
+	s.mu.Unlock()
 
-	// First fetch: bounded quick timeout so first page view stays fast.
-	fetchCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
-	defer cancel()
-	s.refresh(fetchCtx)
+	select {
+	case <-done:
+	case <-ctx.Done():
+		return nil
+	}
 
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.sponsors
 }
 
-func (s *sponsorsStore) refresh(ctx context.Context) {
-	if !s.refreshing.CompareAndSwap(false, true) {
+func (s *sponsorsStore) startRefreshLocked(ctx context.Context) {
+	if s.inflight != nil {
 		return
 	}
-	defer s.refreshing.Store(false)
+	s.inflight = make(chan struct{})
+	go func() {
+		s.refresh(ctx)
+		s.mu.Lock()
+		close(s.inflight)
+		s.inflight = nil
+		s.mu.Unlock()
+	}()
+}
 
+func (s *sponsorsStore) refresh(ctx context.Context) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.apiURL, nil)
 	if err != nil {
 		return
@@ -130,7 +145,7 @@ func (s *sponsorsStore) refresh(ctx context.Context) {
 	}
 
 	var parsed kitzeSponsorsAPIResponse
-	if err := json.Unmarshal(body, &parsed); err != nil {
+	if err := json.Unmarshal(body, &parsed); err != nil || parsed.Sponsors == nil {
 		return
 	}
 
