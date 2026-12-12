@@ -1,7 +1,12 @@
 {
   "name": "barecn",
   "version": "1.0.0",
-  "private": true,
+  "license": "MIT",
+  "homepage": "https://barecn.kitze.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kitze/barecn.git"
+  },
   "type": "module",
   "description": "Zero-React UI primitives. Pure HTML, Tailwind v4, 12 KB. Full shadcn registry support.",
   "scripts": {

@@ -3,6 +3,7 @@
 Zero-React UI primitives. Pure HTML, Tailwind v4, 12 KB. Built on native `<dialog>`, Popover API, and `data-bare-*` attributes (with `<bare-*>` Custom Element aliases and backwards-compatible `data-kitze-*` / `window.kitzeUI` aliases). Full `shadcn` CLI registry support.
 
 - Live docs & playground: `https://barecn.kitze.io`
+- GitHub repository: `https://github.com/kitze/barecn`
 - Per-component pages: `https://barecn.kitze.io/c/{slug}`
 - Dynamic OG images: `https://barecn.kitze.io/og/{slug}.png`
 - shadcn Registry: `https://barecn.kitze.io/r/registry.json`
