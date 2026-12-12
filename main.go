@@ -3,7 +3,9 @@ package main
 import (
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"io"
 	"io/fs"
 	"log"
@@ -29,7 +31,43 @@ func (w gzipResponseWriter) Write(b []byte) (int, error) {
 	return w.Writer.Write(b)
 }
 
-func serveEmbedded(fsys fs.FS, filePath, cacheControl string) http.HandlerFunc {
+func hashAsset(fsys fs.FS, filePath string) string {
+	data, err := fs.ReadFile(fsys, filePath)
+	if err != nil {
+		return "0"
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:4])
+}
+
+func writeBytes(w http.ResponseWriter, r *http.Request, data []byte, ctype, cacheControl string) {
+	w.Header().Set("Content-Type", ctype)
+	if cacheControl != "" {
+		w.Header().Set("Cache-Control", cacheControl)
+	}
+	w.Header().Add("Vary", "Accept-Encoding")
+
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		w.Header().Set("Content-Encoding", "gzip")
+		gz, err := gzip.NewWriterLevel(w, gzip.BestCompression)
+		if err != nil {
+			_, _ = w.Write(data)
+			return
+		}
+		defer gz.Close()
+		_, _ = gz.Write(data)
+		return
+	}
+
+	_, _ = w.Write(data)
+}
+
+func serveEmbedded(fsys fs.FS, filePath, defaultCC string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -40,35 +78,15 @@ func serveEmbedded(fsys fs.FS, filePath, cacheControl string) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-
 		ctype := mime.TypeByExtension(path.Ext(filePath))
 		if ctype == "" {
 			ctype = http.DetectContentType(data)
 		}
-		w.Header().Set("Content-Type", ctype)
-		if cacheControl != "" {
-			w.Header().Set("Cache-Control", cacheControl)
+		cc := defaultCC
+		if r.URL.Query().Get("v") != "" {
+			cc = "public, max-age=31536000, immutable"
 		}
-		w.Header().Add("Vary", "Accept-Encoding")
-
-		if r.Method == http.MethodHead {
-			w.WriteHeader(http.StatusOK)
-			return
-		}
-
-		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-			w.Header().Set("Content-Encoding", "gzip")
-			gz, err := gzip.NewWriterLevel(w, gzip.BestCompression)
-			if err != nil {
-				_, _ = w.Write(data)
-				return
-			}
-			defer gz.Close()
-			_, _ = gz.Write(data)
-			return
-		}
-
-		_, _ = w.Write(data)
+		writeBytes(w, r, data, ctype, cc)
 	}
 }
 
@@ -77,6 +95,21 @@ func main() {
 	if port == "" {
 		port = "3000"
 	}
+
+	cssHash := hashAsset(assets, "demo/demo.min.css")
+	jsHash := hashAsset(assets, "dist/kitze-ui.min.js")
+	metricsHash := hashAsset(assets, "dist/metrics.json")
+
+	rawIndex, err := fs.ReadFile(assets, "demo/index.html")
+	if err != nil {
+		log.Fatalf("read index.html: %v", err)
+	}
+	versionedIndex := strings.NewReplacer(
+		`href="/demo.min.css"`, `href="/demo.min.css?v=`+cssHash+`"`,
+		`src="/dist/kitze-ui.min.js"`, `src="/dist/kitze-ui.min.js?v=`+jsHash+`"`,
+		`fetch("/dist/metrics.json")`, `fetch("/dist/metrics.json?v=`+metricsHash+`")`,
+	).Replace(string(rawIndex))
+	indexBytes := []byte(versionedIndex)
 
 	mux := http.NewServeMux()
 
@@ -91,7 +124,7 @@ func main() {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	mux.HandleFunc("/demo.min.css", serveEmbedded(assets, "demo/demo.min.css", "public, max-age=3600"))
+	mux.HandleFunc("/demo.min.css", serveEmbedded(assets, "demo/demo.min.css", "public, max-age=60"))
 
 	mux.HandleFunc("/dist/", func(w http.ResponseWriter, r *http.Request) {
 		clean := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
@@ -99,11 +132,7 @@ func main() {
 			http.NotFound(w, r)
 			return
 		}
-		cc := "public, max-age=31536000, immutable"
-		if strings.HasSuffix(clean, ".json") {
-			cc = "public, max-age=60"
-		}
-		serveEmbedded(assets, clean, cc)(w, r)
+		serveEmbedded(assets, clean, "public, max-age=60")(w, r)
 	})
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -111,7 +140,11 @@ func main() {
 			http.NotFound(w, r)
 			return
 		}
-		serveEmbedded(assets, "demo/index.html", "public, max-age=300")(w, r)
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		writeBytes(w, r, indexBytes, "text/html; charset=utf-8", "public, max-age=60, must-revalidate")
 	})
 
 	srv := &http.Server{
@@ -131,7 +164,7 @@ func main() {
 		_ = srv.Shutdown(ctx)
 	}()
 
-	log.Printf("kitze-ui-basecoat listening on :%s", port)
+	log.Printf("kitze-ui-basecoat listening on :%s (css=%s js=%s)", port, cssHash, jsHash)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("server error: %v", err)
 	}
