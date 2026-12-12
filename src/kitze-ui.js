@@ -1,7 +1,8 @@
 /**
- * ui.kitze — Complete 1:1 Zero-React Web Platform Runtime
- * Tailwind v4 + Basecoat CSS + Native <dialog> + Popover API + data-kitze-*
+ * barecn — Zero-React Web Platform UI Runtime
+ * Pure HTML + Tailwind v4 + Native <dialog> + Popover API + data-bare-*
  * Zero Shadow DOM, Zero React, Zero Framer Motion, Zero Radix, Zero Vaul.
+ * Full backwards-compatible aliases for data-kitze-*, <kitze-*>, and window.kitzeUI.
  */
 
 const MOBILE_MQ = "(max-width: 767.98px)";
@@ -21,32 +22,47 @@ const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resolveEl = (x) => (typeof x === "string" ? document.getElementById(x) : x);
 const getCtrl = (el) => (el ? CTRL.get(el) || CTRL.get($("dialog", el)) || null : null);
+const emitDual = (target, name, detail, bubbles = true) => {
+  target.dispatchEvent(new CustomEvent(`bare:${name}`, { bubbles, detail }));
+  target.dispatchEvent(new CustomEvent(`kitze:${name}`, { bubbles, detail }));
+};
+const CLOSE_SEL = "[data-bare-close], [data-kitze-close]";
+const MOBILE_TOGGLE_SEL = "[data-bare-mobile-toggle], [data-kitze-mobile-toggle]";
+const SEARCH_INPUT_SEL = ".bare-select-search input, .kitze-select-search input";
 
 /* 1. Global Responsive Mode Helper */
-export const isMobile = () =>
-  document.documentElement.dataset.kitzeForceMobile === "true" || window.matchMedia(MOBILE_MQ).matches;
+const isForcedMobile = () =>
+  document.documentElement.dataset.bareForceMobile === "true" ||
+  document.documentElement.dataset.kitzeForceMobile === "true";
+
+export const isMobile = () => isForcedMobile() || window.matchMedia(MOBILE_MQ).matches;
 
 function emitMobileChange() {
-  const forceMobile = document.documentElement.dataset.kitzeForceMobile === "true";
-  $$("[data-kitze-mobile-toggle]").forEach((b) => {
+  const forceMobile = isForcedMobile();
+  $$(MOBILE_TOGGLE_SEL).forEach((b) => {
     b.setAttribute("aria-pressed", String(forceMobile));
     b.dataset.active = String(forceMobile);
   });
-  window.dispatchEvent(new CustomEvent("kitze:mobile-mode-change", { detail: { forceMobile, isMobile: isMobile() } }));
+  emitDual(window, "mobile-mode-change", { forceMobile, isMobile: isMobile() }, false);
 }
 
 export function setForceMobile(on) {
-  if (on) document.documentElement.dataset.kitzeForceMobile = "true";
-  else delete document.documentElement.dataset.kitzeForceMobile;
+  if (on) {
+    document.documentElement.dataset.bareForceMobile = "true";
+    document.documentElement.dataset.kitzeForceMobile = "true";
+  } else {
+    delete document.documentElement.dataset.bareForceMobile;
+    delete document.documentElement.dataset.kitzeForceMobile;
+  }
   emitMobileChange();
 }
-export const toggleForceMobile = () => setForceMobile(document.documentElement.dataset.kitzeForceMobile !== "true");
+export const toggleForceMobile = () => setForceMobile(!isForcedMobile());
 window.matchMedia(MOBILE_MQ).addEventListener?.("change", emitMobileChange);
 
 /* Shared inline SVGs */
 const svg = (inner, w = 14, cls = "") =>
   `<svg${cls ? ` class="${cls}"` : ""} width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-const SVG_CHECK = svg('<path d="M20 6 9 17l-5-5"/>', 16, "kitze-select-check");
+const SVG_CHECK = svg('<path d="M20 6 9 17l-5-5"/>', 16, "bare-select-check");
 const SVG_CHEV = svg('<path d="m6 9 6 6 6-6"/>', 14);
 const SVG_SEARCH = svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', 15);
 const SVG_X = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 14);
@@ -57,10 +73,10 @@ const MOON_P = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
 function initResponsiveDrawer(dialog, eventTarget = dialog) {
   if (!dialog || dialog.tagName !== "DIALOG" || INIT.has(dialog)) return;
   INIT.add(dialog);
-  dialog.classList.add("kitze-responsive-drawer");
+  dialog.classList.add("bare-responsive-drawer");
 
-  const panel = $(".kitze-drawer-panel", dialog);
-  const body = $(".kitze-drawer-body", dialog);
+  const panel = $(".bare-drawer-panel, .kitze-drawer-panel", dialog);
+  const body = $(".bare-drawer-body, .kitze-drawer-body", dialog);
 
   const open = (opts = {}) => {
     if (dialog.open) return;
@@ -74,7 +90,7 @@ function initResponsiveDrawer(dialog, eventTarget = dialog) {
     dialog.style.setProperty("--drawer-swipe-y", "0px");
     dialog.style.setProperty("--drawer-swipe-progress", "0");
     dialog.showModal();
-    eventTarget.dispatchEvent(new CustomEvent("kitze:open", { bubbles: true }));
+    emitDual(eventTarget, "open", undefined, true);
   };
 
   const close = () => {
@@ -89,7 +105,7 @@ function initResponsiveDrawer(dialog, eventTarget = dialog) {
       }
       dialog.style.setProperty("--drawer-swipe-y", "0px");
       dialog.style.setProperty("--drawer-swipe-progress", "0");
-      eventTarget.dispatchEvent(new CustomEvent("kitze:close", { bubbles: true }));
+      emitDual(eventTarget, "close", undefined, true);
     };
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? finish() : setTimeout(finish, 260);
   };
@@ -99,7 +115,7 @@ function initResponsiveDrawer(dialog, eventTarget = dialog) {
   if (eventTarget !== dialog) CTRL.set(eventTarget, ctrl);
 
   dialog.addEventListener("click", (e) => {
-    if (e.target === dialog || e.target.closest("[data-kitze-close]")) close();
+    if (e.target === dialog || e.target.closest(CLOSE_SEL)) close();
   });
   dialog.addEventListener("cancel", (e) => {
     e.preventDefault();
@@ -129,7 +145,7 @@ function initResponsiveDrawer(dialog, eventTarget = dialog) {
 
     panel.addEventListener("pointerdown", (e) => {
       if (!isSheet() || e.button > 0) return;
-      const onHandle = Boolean(e.target.closest(".kitze-drawer-handle-bar, .kitze-drawer-header"));
+      const onHandle = Boolean(e.target.closest(".bare-drawer-handle-bar, .bare-drawer-header, .kitze-drawer-handle-bar, .kitze-drawer-header"));
       if (!onHandle && body && body.scrollTop > 0) return;
       if (e.target.closest("a, button, input, textarea, select, [role='button']")) return;
       drag = true;
@@ -168,33 +184,33 @@ export function openDialog({
   onClose,
 } = {}) {
   const dialog = h("dialog");
-  dialog.dataset.kitzeResponsiveDrawer = "";
+  dialog.dataset.bareResponsiveDrawer = "";
   dialog.dataset.size = size;
   if (forceMobile) dialog.dataset.forceMobile = "true";
   if (mobileView === "keep") dialog.dataset.mobileView = "keep";
 
-  const panel = h("div", "kitze-drawer-panel");
-  panel.append(h("div", "kitze-drawer-handle-bar", '<div class="kitze-drawer-handle"></div>'));
+  const panel = h("div", "bare-drawer-panel");
+  panel.append(h("div", "bare-drawer-handle-bar", '<div class="bare-drawer-handle"></div>'));
 
   if (title || description) {
     const hdr = h(
       "div",
-      "kitze-drawer-header",
-      `<div>${title ? `<h3 class="kitze-drawer-title">${esc(title)}</h3>` : ""}${
-        description ? `<p class="kitze-drawer-desc">${esc(description)}</p>` : ""
-      }</div><button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">${SVG_X}</button>`
+      "bare-drawer-header",
+      `<div>${title ? `<h3 class="bare-drawer-title">${esc(title)}</h3>` : ""}${
+        description ? `<p class="bare-drawer-desc">${esc(description)}</p>` : ""
+      }</div><button type="button" class="bare-drawer-close" data-bare-close aria-label="Close">${SVG_X}</button>`
     );
     panel.append(hdr);
   }
 
-  const body = h("div", menuMode ? "kitze-drawer-body kitze-drawer-menu" : "kitze-drawer-body");
+  const body = h("div", menuMode ? "bare-drawer-body bare-drawer-menu" : "bare-drawer-body");
   const bodyContent = html ?? content;
   if (typeof bodyContent === "string") body.innerHTML = bodyContent;
   else if (bodyContent instanceof Node) body.append(bodyContent);
   panel.append(body);
 
   if (footer) {
-    const f = h("div", "kitze-drawer-footer");
+    const f = h("div", "bare-drawer-footer");
     if (typeof footer === "string") f.innerHTML = footer;
     else if (footer instanceof Node) f.append(footer);
     panel.append(f);
@@ -207,7 +223,7 @@ export function openDialog({
 
   let done = false;
   dialog.addEventListener(
-    "kitze:close",
+    "bare:close",
     () => {
       if (done) return;
       done = true;
@@ -358,7 +374,7 @@ function resetConfirmItem(item) {
 
 function wireMenu(box, owner, closeFn) {
   const onClick = (e) => {
-    if (e.target.closest("[data-kitze-close]")) return closeFn();
+    if (e.target.closest(CLOSE_SEL)) return closeFn();
     const item = e.target.closest("[data-confirm-inline]");
     if (item) {
       const bypass = e.metaKey || e.ctrlKey;
@@ -372,10 +388,10 @@ function wireMenu(box, owner, closeFn) {
       }
       resetConfirmItem(item);
       const detail = { bypassed: bypass, item };
-      if (owner.contains(item)) item.dispatchEvent(new CustomEvent("kitze:confirmed-delete", { bubbles: true, detail }));
+      if (owner.contains(item)) emitDual(item, "confirmed-delete", detail, true);
       else {
-        item.dispatchEvent(new CustomEvent("kitze:confirmed-delete", { bubbles: false, detail }));
-        owner.dispatchEvent(new CustomEvent("kitze:confirmed-delete", { bubbles: true, detail }));
+        emitDual(item, "confirmed-delete", detail, false);
+        emitDual(owner, "confirmed-delete", detail, true);
       }
       return closeFn();
     }
@@ -407,9 +423,9 @@ function initPopover(el) {
   const surface = $("[popover]", el);
   if (!trigger || !surface) return;
 
-  surface.classList.add("kitze-popover-surface");
-  const isDropdown = el.hasAttribute("data-kitze-dropdown") || el.tagName === "KITZE-DROPDOWN";
-  const isPicker = el.hasAttribute("data-kitze-picker-popover");
+  surface.classList.add("bare-popover-surface");
+  const isDropdown = el.hasAttribute("data-bare-dropdown") || el.hasAttribute("data-kitze-dropdown") || el.tagName === "BARE-DROPDOWN" || el.tagName === "KITZE-DROPDOWN";
+  const isPicker = el.hasAttribute("data-bare-picker-popover") || el.hasAttribute("data-kitze-picker-popover");
   const align = el.dataset.align || el.getAttribute("align") || "start";
   const responsive = () =>
     el.dataset.responsive !== "false" && el.dataset.mobileView !== "keep" && (el.dataset.responsive === "true" || isDropdown || isPicker);
@@ -476,9 +492,9 @@ function initContextMenu(el) {
   const surface = $("[popover]", el);
   if (!surface) return;
   surface.setAttribute("popover", "manual");
-  surface.classList.add("kitze-popover-surface");
+  surface.classList.add("bare-popover-surface");
   const zone = $("[data-context-trigger]", el) || el;
-  zone.classList.add("kitze-context-zone");
+  zone.classList.add("bare-context-zone");
 
   let sheet = null;
   const onDocDown = (e) => {
@@ -572,8 +588,8 @@ function initContextMenu(el) {
 /* 7. Shared Select & Multi-Select helpers */
 function enhanceOptions(surface) {
   $$('[role="option"]', surface).forEach((o) => {
-    o.classList.add("kitze-select-option");
-    if (!$(".kitze-select-check", o)) {
+    o.classList.add("bare-select-option");
+    if (!$(".bare-select-check, .kitze-select-check", o)) {
       const s = h("span");
       s.style.cssText = "display:inline-flex;align-items:center;gap:.5rem";
       s.append(...Array.from(o.childNodes));
@@ -592,16 +608,16 @@ function filterOptions(q, root) {
 }
 
 function ensureSearch(surface, placeholder) {
-  let inp = $(".kitze-select-search input", surface);
+  let inp = $(SEARCH_INPUT_SEL, surface);
   if (!inp) {
-    const w = h("div", "kitze-select-search", `${SVG_SEARCH}<input type="text" placeholder="${esc(placeholder)}" aria-label="Filter options" />`);
+    const w = h("div", "bare-select-search", `${SVG_SEARCH}<input type="text" placeholder="${esc(placeholder)}" aria-label="Filter options" />`);
     surface.prepend(w);
     inp = $("input", w);
   }
   return inp;
 }
 
-/* ResponsiveSelect / SimpleSelect ([data-kitze-select]) */
+/* ResponsiveSelect / SimpleSelect ([data-bare-select]) */
 function initSelect(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
@@ -609,7 +625,7 @@ function initSelect(el) {
   const surface = $("[popover]", el);
   if (!trigger || !surface) return;
 
-  surface.classList.add("kitze-popover-surface");
+  surface.classList.add("bare-popover-surface");
   const placeholder = el.dataset.placeholder || "Select an option...";
   const searchInput = el.dataset.searchable === "true" ? ensureSearch(surface, el.dataset.searchPlaceholder || "Search...") : null;
   enhanceOptions(surface);
@@ -630,7 +646,7 @@ function initSelect(el) {
     const lbl = sel ? sel.dataset.label || sel.textContent.trim() : "";
     trigger.innerHTML = lbl
       ? `<span class="truncate">${esc(lbl)}</span>${SVG_CHEV}`
-      : `<span class="kitze-select-placeholder truncate">${esc(placeholder)}</span>${SVG_CHEV}`;
+      : `<span class="bare-select-placeholder truncate">${esc(placeholder)}</span>${SVG_CHEV}`;
     opts.forEach((o) => o.setAttribute("aria-selected", String(o === sel)));
     if (hidden) hidden.value = val;
     el.dataset.value = val;
@@ -642,13 +658,13 @@ function initSelect(el) {
     val = o.dataset.value ?? o.textContent.trim();
     render();
     hidden?.dispatchEvent(new Event("change", { bubbles: true }));
-    el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { value: val, label: o.dataset.label || o.textContent.trim() } }));
+    emitDual(el, "change", { value: val, label: o.dataset.label || o.textContent.trim() }, true);
     close();
   };
 
   const wire = (r) => {
     const onC = (e) => pick(e.target.closest('[role="option"]'));
-    const onI = (e) => e.target.matches(".kitze-select-search input") && filterOptions(e.target.value, r);
+    const onI = (e) => e.target.matches(SEARCH_INPUT_SEL) && filterOptions(e.target.value, r);
     const onK = (e) => {
       const vis = $$('[role="option"]:not([hidden]):not([disabled])', r);
       if (!vis.length) return;
@@ -687,7 +703,7 @@ function initSelect(el) {
         onOpen: (b) => {
           box = b;
           off = wire(b);
-          $(".kitze-select-search input", b)?.focus();
+          $(SEARCH_INPUT_SEL, b)?.focus();
         },
         onClose: () => {
           off?.();
@@ -710,7 +726,7 @@ function initSelect(el) {
   CTRL.set(el, { open, close, getValue: () => val });
 }
 
-/* AdvancedSelect / Multi-Select ([data-kitze-multi-select]) */
+/* AdvancedSelect / Multi-Select ([data-bare-multi-select]) */
 function initMultiSelect(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
@@ -718,7 +734,7 @@ function initMultiSelect(el) {
   const surface = $("[popover]", el);
   if (!trigger || !surface) return;
 
-  surface.classList.add("kitze-popover-surface");
+  surface.classList.add("bare-popover-surface");
   const placeholder = el.dataset.placeholder || "Select items...";
   const maxBadges = Number(el.dataset.maxBadges || 3);
   const hiddenWrap = h("div");
@@ -726,12 +742,12 @@ function initMultiSelect(el) {
   el.append(hiddenWrap);
 
   ensureSearch(surface, "Search options...");
-  if (!$(".kitze-multi-footer", surface)) {
+  if (!$(".bare-multi-footer, .kitze-multi-footer", surface)) {
     surface.append(
       h(
         "div",
-        "kitze-multi-footer",
-        '<div class="flex gap-1.5"><button type="button" class="btn" data-variant="ghost" data-size="xs" data-multi-all>Select all</button><button type="button" class="btn" data-variant="ghost" data-size="xs" data-multi-clear>Clear</button></div><button type="button" class="btn" data-variant="secondary" data-size="xs" data-kitze-close>Done</button>'
+        "bare-multi-footer",
+        '<div class="flex gap-1.5"><button type="button" class="btn" data-variant="ghost" data-size="xs" data-multi-all>Select all</button><button type="button" class="btn" data-variant="ghost" data-size="xs" data-multi-clear>Clear</button></div><button type="button" class="btn" data-variant="secondary" data-size="xs" data-bare-close>Done</button>'
       )
     );
   }
@@ -755,23 +771,23 @@ function initMultiSelect(el) {
       : "";
     el.dataset.value = Array.from(selected).join(",");
 
-    const wrap = h("span", "kitze-multi-badges");
-    if (!labels.length) wrap.innerHTML = `<span class="kitze-select-placeholder">${esc(placeholder)}</span>`;
+    const wrap = h("span", "bare-multi-badges");
+    if (!labels.length) wrap.innerHTML = `<span class="bare-select-placeholder">${esc(placeholder)}</span>`;
     else {
       labels.slice(0, maxBadges).forEach(({ v, l }) =>
-        wrap.append(h("span", "kitze-multi-chip", `<span>${esc(l)}</span><button type="button" class="kitze-multi-chip-x" data-rm="${esc(v)}" aria-label="Remove ${esc(l)}">×</button>`))
+        wrap.append(h("span", "bare-multi-chip", `<span>${esc(l)}</span><button type="button" class="bare-multi-chip-x" data-rm="${esc(v)}" aria-label="Remove ${esc(l)}">×</button>`))
       );
-      if (labels.length > maxBadges) wrap.append(h("span", "kitze-multi-chip", `+${labels.length - maxBadges} more`));
+      if (labels.length > maxBadges) wrap.append(h("span", "bare-multi-chip", `+${labels.length - maxBadges} more`));
     }
     trigger.replaceChildren(wrap);
     trigger.insertAdjacentHTML("beforeend", SVG_CHEV);
-    if (emit) el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { values: Array.from(selected), labels: labels.map((x) => x.l) } }));
+    if (emit) emitDual(el, "change", { values: Array.from(selected), labels: labels.map((x) => x.l) }, true);
   };
 
   const close = () => (sheet ? (sheet.close(), (sheet = null)) : surface.matches(":popover-open") && surface.hidePopover());
   const wire = (r) => {
     const onC = (e) => {
-      if (e.target.closest("[data-kitze-close]")) return close();
+      if (e.target.closest(CLOSE_SEL)) return close();
       if (e.target.closest("[data-multi-all]")) {
         $$('[role="option"]:not([hidden]):not([disabled])', r).forEach((o) => selected.add(o.dataset.value ?? o.textContent.trim()));
         return sync(true);
@@ -787,7 +803,7 @@ function initMultiSelect(el) {
         sync(true);
       }
     };
-    const onI = (e) => e.target.matches(".kitze-select-search input") && filterOptions(e.target.value, r);
+    const onI = (e) => e.target.matches(SEARCH_INPUT_SEL) && filterOptions(e.target.value, r);
     r.addEventListener("click", onC);
     r.addEventListener("input", onI);
     return () => {
@@ -798,7 +814,7 @@ function initMultiSelect(el) {
   wire(surface);
 
   const open = () => {
-    const inp = $(".kitze-select-search input", surface);
+    const inp = $(SEARCH_INPUT_SEL, surface);
     if (inp) inp.value = "";
     filterOptions("", surface);
     if (el.dataset.responsive !== "false" && isMobile()) {
@@ -810,7 +826,7 @@ function initMultiSelect(el) {
         onOpen: (b) => {
           box = b;
           off = wire(b);
-          $(".kitze-select-search input", b)?.focus();
+          $(SEARCH_INPUT_SEL, b)?.focus();
         },
         onClose: () => {
           off?.();
@@ -823,7 +839,7 @@ function initMultiSelect(el) {
       surface.style.minWidth = `${Math.max(trigger.offsetWidth, 240)}px`;
       surface.showPopover();
       placeAnchored(trigger, surface, el.dataset.align || "start");
-      $(".kitze-select-search input", surface)?.focus();
+      $(SEARCH_INPUT_SEL, surface)?.focus();
     }
   };
 
@@ -846,7 +862,7 @@ function initMultiSelect(el) {
 let tipEl = null;
 const getTip = () => {
   if (!tipEl) {
-    tipEl = h("div", "kitze-tooltip-surface");
+    tipEl = h("div", "bare-tooltip-surface");
     tipEl.setAttribute("popover", "manual");
     tipEl.setAttribute("role", "tooltip");
     document.body.append(tipEl);
@@ -857,7 +873,7 @@ const getTip = () => {
 function initTooltip(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
-  const text = () => (el.dataset.tooltipDisabled === "true" ? "" : (el.dataset.kitzeTooltip || "").trim());
+  const text = () => (el.dataset.tooltipDisabled === "true" ? "" : (el.dataset.bareTooltip || el.dataset.kitzeTooltip || "").trim());
   const side = el.dataset.side || "top";
 
   const show = () => {
@@ -907,14 +923,14 @@ function initSegmentedControl(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
   if (!el.getAttribute("role")) el.setAttribute("role", "tablist");
-  if (!$(":scope > .kitze-seg-indicator", el)) {
-    const ind = h("span", "kitze-seg-indicator");
+  if (!$(":scope > .bare-seg-indicator, :scope > .kitze-seg-indicator", el)) {
+    const ind = h("span", "bare-seg-indicator");
     ind.setAttribute("aria-hidden", "true");
     el.prepend(ind);
   }
 
   const mobSel = el.dataset.mobileSelect === "true";
-  const mobBtn = mobSel ? h("button", "kitze-seg-mobile-trigger") : null;
+  const mobBtn = mobSel ? h("button", "bare-seg-mobile-trigger") : null;
   if (mobBtn) {
     mobBtn.type = "button";
     mobBtn.setAttribute("aria-haspopup", "listbox");
@@ -935,7 +951,7 @@ function initSegmentedControl(el) {
     });
     pos(t);
     if (mobBtn) mobBtn.innerHTML = `<span>${esc(t.textContent.trim())}</span>${SVG_CHEV}`;
-    if (emit) el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { value: t.dataset.value ?? t.textContent.trim() } }));
+    if (emit) emitDual(el, "change", { value: t.dataset.value ?? t.textContent.trim() }, true);
   };
   const syncMob = () => {
     if (!mobSel) return;
@@ -950,7 +966,7 @@ function initSegmentedControl(el) {
     list.style.cssText = "display:flex;flex-direction:column;gap:.125rem";
     let closeFn;
     tabs().forEach((tab) => {
-      const o = h("button", "kitze-select-option", `<span>${esc(tab.textContent.trim())}</span>${SVG_CHECK}`);
+      const o = h("button", "bare-select-option", `<span>${esc(tab.textContent.trim())}</span>${SVG_CHECK}`);
       o.type = "button";
       o.setAttribute("role", "option");
       o.setAttribute("aria-selected", tab.getAttribute("aria-selected") || "false");
@@ -960,7 +976,7 @@ function initSegmentedControl(el) {
     });
     closeFn = openDialog({ title: el.dataset.title || "Choose option", content: list, forceMobile: true, menuMode: true }).close;
   });
-  if (mobSel) window.addEventListener("kitze:mobile-mode-change", syncMob);
+  if (mobSel) window.addEventListener("bare:mobile-mode-change", syncMob);
 
   el.addEventListener("click", (e) => {
     const t = e.target.closest('[role="tab"]');
@@ -988,14 +1004,14 @@ function initSegmentedControl(el) {
 function initTabs(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
-  const scope = "[data-kitze-tabs], [data-kitze-tab-panels], kitze-tabs";
-  const tl = $('[role="tablist"], [data-kitze-segmented-control]', el);
+  const scope = "[data-bare-tabs], [data-bare-tab-panels], bare-tabs, [data-kitze-tabs], [data-kitze-tab-panels], kitze-tabs";
+  const tl = $('[role="tablist"], [data-bare-segmented-control], [data-kitze-segmented-control]', el);
   const tabs = () => $$('[role="tab"]', tl || el).filter((t) => t.closest(scope) === el);
   const panels = () => $$('[role="tabpanel"]', el).filter((p) => p.closest(scope) === el);
 
   const show = (k, emit = true) => {
     panels().forEach((p) => (p.hidden = !(p.id === k || p.dataset.panel === k)));
-    if (emit) el.dispatchEvent(new CustomEvent("kitze:tab-change", { bubbles: true, detail: { value: k } }));
+    if (emit) emitDual(el, "tab-change", { value: k }, true);
   };
   const activate = (t, emit = true) => {
     const k = t.getAttribute("aria-controls") || t.dataset.tab || t.dataset.value;
@@ -1006,8 +1022,8 @@ function initTabs(el) {
     show(k, emit);
   };
 
-  if (tl?.hasAttribute("data-kitze-segmented-control")) {
-    tl.addEventListener("kitze:change", (e) => show(e.detail.value, true));
+  if (tl?.hasAttribute("data-bare-segmented-control") || tl?.hasAttribute("data-kitze-segmented-control")) {
+    tl.addEventListener("bare:change", (e) => show(e.detail.value, true));
   } else {
     el.addEventListener("click", (e) => {
       const t = e.target.closest('[role="tab"]');
@@ -1032,12 +1048,14 @@ function initTabs(el) {
 function initCommand(dialog, host = dialog) {
   if (!dialog || dialog.tagName !== "DIALOG" || INIT.has(dialog)) return;
   INIT.add(dialog);
-  dialog.classList.add("kitze-command-dialog");
+  dialog.classList.add("bare-command-dialog");
   const input = $("input", dialog);
   const empty = $("[data-command-empty]", dialog);
   if (!input) return;
 
-  const vis = () => $$(".kitze-command-item", dialog).filter((e) => !e.hidden);
+  const ITEM_SEL = ".bare-command-item, .kitze-command-item";
+  const GROUP_SEL = ".bare-command-group, .kitze-command-group";
+  const vis = () => $$(ITEM_SEL, dialog).filter((e) => !e.hidden);
   const setActive = (idx) =>
     vis().forEach((e, i) => {
       e.setAttribute("aria-selected", String(i === idx));
@@ -1046,12 +1064,12 @@ function initCommand(dialog, host = dialog) {
   const filter = () => {
     const q = input.value.trim().toLowerCase();
     let n = 0;
-    $$(".kitze-command-item", dialog).forEach((e) => {
+    $$(ITEM_SEL, dialog).forEach((e) => {
       const m = !q || `${e.textContent} ${e.dataset.keywords || ""}`.toLowerCase().includes(q);
       e.hidden = !m;
       if (m) n++;
     });
-    $$(".kitze-command-group", dialog).forEach((g) => (g.hidden = !$(".kitze-command-item:not([hidden])", g)));
+    $$(GROUP_SEL, dialog).forEach((g) => (g.hidden = !$(`${ITEM_SEL.split(", ").map((s) => `${s}:not([hidden])`).join(", ")}`, g)));
     if (empty) empty.hidden = n > 0;
     setActive(0);
   };
@@ -1072,7 +1090,7 @@ function initCommand(dialog, host = dialog) {
     else if (e.key === "ArrowUp") (e.preventDefault(), setActive((c - 1 + list.length) % list.length));
     else if (e.key === "Enter") (e.preventDefault(), close(), list[c]?.click());
   });
-  dialog.addEventListener("click", (e) => (e.target === dialog || e.target.closest(".kitze-command-item")) && close());
+  dialog.addEventListener("click", (e) => (e.target === dialog || e.target.closest(ITEM_SEL)) && close());
   if (dialog.hasAttribute("data-shortcut") || host.hasAttribute("shortcut") || host.hasAttribute("data-shortcut")) {
     window.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -1087,19 +1105,19 @@ function initCommand(dialog, host = dialog) {
 function initSearchBar(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
-  el.classList.add("kitze-search-bar");
+  el.classList.add("bare-search-bar");
   const input = $("input", el);
   if (!input) return;
-  let clr = $(".kitze-search-clear", el);
+  let clr = $(".bare-search-clear, .kitze-search-clear", el);
   if (!clr) {
-    clr = h("button", "kitze-search-clear", SVG_X);
+    clr = h("button", "bare-search-clear", SVG_X);
     clr.type = "button";
     clr.setAttribute("aria-label", "Clear search");
     el.append(clr);
   }
   const sync = () => {
     clr.hidden = !input.value;
-    el.dispatchEvent(new CustomEvent("kitze:search", { bubbles: true, detail: { value: input.value } }));
+    emitDual(el, "search", { value: input.value }, true);
   };
   clr.addEventListener("mousedown", (e) => e.preventDefault());
   clr.addEventListener("click", () => ((input.value = ""), sync(), input.focus()));
@@ -1122,7 +1140,7 @@ function initWithSearchBar(el) {
   };
   const sync = () => {
     if (clr) clr.hidden = !input.value;
-    el.dispatchEvent(new CustomEvent("kitze:search", { bubbles: true, detail: { value: input.value } }));
+    emitDual(el, "search", { value: input.value }, true);
   };
   trigger.addEventListener("click", () => set(true));
   clr?.addEventListener("mousedown", (e) => e.preventDefault());
@@ -1193,7 +1211,11 @@ const COLORS = ["#6366f1", "#2563eb", "#059669", "#d97706", "#e11d48", "#7c3aed"
 function initEmojiIconPicker(el) {
   if (!el || INIT.has(el)) return;
   INIT.add(el);
-  const mode = el.hasAttribute("data-kitze-emoji-picker") ? "emoji" : el.hasAttribute("data-kitze-icon-picker") ? "icon" : "both";
+  const mode = el.hasAttribute("data-bare-emoji-picker") || el.hasAttribute("data-kitze-emoji-picker")
+    ? "emoji"
+    : el.hasAttribute("data-bare-icon-picker") || el.hasAttribute("data-kitze-icon-picker")
+      ? "icon"
+      : "both";
   const st = {
     tab: el.dataset.kind || (mode === "icon" ? "icon" : "emoji"),
     kind: el.dataset.kind || (mode === "icon" ? "icon" : "emoji"),
@@ -1217,15 +1239,15 @@ function initEmojiIconPicker(el) {
     hidden.name = el.dataset.name;
     el.append(hidden);
   }
-  const surface = h("div", "kitze-popover-surface");
+  const surface = h("div", "bare-popover-surface");
   surface.setAttribute("popover", "auto");
   el.append(surface);
 
   const renderTrigger = () => {
     trigger.innerHTML =
       st.kind === "icon"
-        ? `<span class="kitze-picked-preview" style="background:${st.color}22;color:${st.color}">${svg(ICONS[st.value] || ICONS.sparkles, 16)}</span><span>${esc(st.value)}</span>${SVG_CHEV}`
-        : `<span class="kitze-picked-preview">${st.value}</span><span>${esc(el.dataset.label || "Pick")}</span>${SVG_CHEV}`;
+        ? `<span class="bare-picked-preview" style="background:${st.color}22;color:${st.color}">${svg(ICONS[st.value] || ICONS.sparkles, 16)}</span><span>${esc(st.value)}</span>${SVG_CHEV}`
+        : `<span class="bare-picked-preview">${st.value}</span><span>${esc(el.dataset.label || "Pick")}</span>${SVG_CHEV}`;
     if (hidden) hidden.value = `${st.kind}:${st.value}`;
     Object.assign(el.dataset, { kind: st.kind, value: st.value, color: st.color });
   };
@@ -1234,30 +1256,30 @@ function initEmojiIconPicker(el) {
   const close = () => (sheet ? (sheet.close(), (sheet = null)) : surface.matches(":popover-open") && surface.hidePopover());
 
   const build = () => {
-    const panel = h("div", "kitze-picker-panel");
+    const panel = h("div", "bare-picker-panel");
     if (mode === "both") {
       const seg = h("div", "", `<button type="button" role="tab" style="flex:1" data-value="emoji" aria-selected="${st.tab === "emoji"}">Emoji</button><button type="button" role="tab" style="flex:1" data-value="icon" aria-selected="${st.tab === "icon"}">Icon</button>`);
-      seg.dataset.kitzeSegmentedControl = "";
+      seg.dataset.bareSegmentedControl = "";
       seg.style.width = "100%";
-      seg.addEventListener("kitze:change", (e) => ((st.tab = e.detail.value), renderGrid()));
+      seg.addEventListener("bare:change", (e) => ((st.tab = e.detail.value), renderGrid()));
       panel.append(seg);
       initSegmentedControl(seg);
     }
-    const sb = h("div", "kitze-search-bar", `<span class="kitze-search-bar-icon">${SVG_SEARCH}</span><input type="text" placeholder="Search..." aria-label="Search picker" />`);
+    const sb = h("div", "bare-search-bar", `<span class="bare-search-bar-icon">${SVG_SEARCH}</span><input type="text" placeholder="Search..." aria-label="Search picker" />`);
     const si = $("input", sb);
-    const grid = h("div", "kitze-picker-grid");
-    const sw = h("div", "kitze-swatch-row");
+    const grid = h("div", "bare-picker-grid");
+    const sw = h("div", "bare-swatch-row");
     COLORS.forEach((c) => {
-      const b = h("button", "kitze-swatch");
+      const b = h("button", "bare-swatch");
       b.type = "button";
       b.style.background = c;
       b.setAttribute("aria-label", `Color ${c}`);
       b.setAttribute("aria-selected", String(st.color === c));
       b.addEventListener("click", () => {
         st.color = c;
-        $$(".kitze-swatch", sw).forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+        $$(".bare-swatch", sw).forEach((x) => x.setAttribute("aria-selected", String(x === b)));
         renderGrid();
-        if (st.kind === "icon") (renderTrigger(), el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { ...st } })));
+        if (st.kind === "icon") (renderTrigger(), emitDual(el, "change", { ...st }, true));
       });
       sw.append(b);
     });
@@ -1269,7 +1291,7 @@ function initEmojiIconPicker(el) {
       sw.hidden = st.tab !== "icon";
       if (st.tab === "emoji") {
         EMOJIS.filter(([, kw]) => !q || kw.includes(q)).forEach(([em, kw]) => {
-          const b = h("button", "kitze-picker-cell", em);
+          const b = h("button", "bare-picker-cell", em);
           b.type = "button";
           b.title = kw;
           b.setAttribute("aria-selected", String(st.kind === "emoji" && st.value === em));
@@ -1277,14 +1299,14 @@ function initEmojiIconPicker(el) {
             st.kind = "emoji";
             st.value = em;
             renderTrigger();
-            el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { ...st } }));
+            emitDual(el, "change", { ...st }, true);
             close();
           });
           grid.append(b);
         });
       } else {
         Object.keys(ICONS).filter((k) => !q || k.includes(q)).forEach((k) => {
-          const b = h("button", "kitze-picker-cell", svg(ICONS[k], 18));
+          const b = h("button", "bare-picker-cell", svg(ICONS[k], 18));
           b.type = "button";
           b.title = k;
           b.style.color = st.color;
@@ -1293,7 +1315,7 @@ function initEmojiIconPicker(el) {
             st.kind = "icon";
             st.value = k;
             renderTrigger();
-            el.dispatchEvent(new CustomEvent("kitze:change", { bubbles: true, detail: { ...st } }));
+            emitDual(el, "change", { ...st }, true);
             close();
           });
           grid.append(b);
@@ -1336,18 +1358,18 @@ function initThemeSwitch(btn) {
   if (btn.tagName === "BUTTON" && !btn.getAttribute("type")) btn.type = "button";
   if (!btn.children.length) {
     if (v === "minimal") {
-      btn.classList.add("kitze-theme-minimal");
-      btn.innerHTML = svg(SUN_P, 16, "kitze-icon-sun") + svg(MOON_P, 16, "kitze-icon-moon");
+      btn.classList.add("bare-theme-minimal");
+      btn.innerHTML = svg(SUN_P, 16, "bare-icon-sun") + svg(MOON_P, 16, "bare-icon-moon");
     } else {
-      btn.classList.add("kitze-theme-slider");
+      btn.classList.add("bare-theme-slider");
       btn.innerHTML =
-        '<span class="kitze-theme-stars" aria-hidden="true">' +
+        '<span class="bare-theme-stars" aria-hidden="true">' +
         [[10, 6, 2, 0], [5, 14, 1.5, 0.3], [13, 22, 2, 0.6], [19, 11, 1.5, 0.9], [24, 19, 2, 1.2]]
           .map(([l, t, s, d]) => `<span style="left:${l}px;top:${t}px;width:${s}px;height:${s}px;animation-delay:${d}s"></span>`)
           .join("") +
-        `</span><span class="kitze-theme-knob">${svg(SUN_P, 14, "kitze-icon-sun")}${svg(MOON_P, 14, "kitze-icon-moon")}</span>`;
+        `</span><span class="bare-theme-knob">${svg(SUN_P, 14, "bare-icon-sun")}${svg(MOON_P, 14, "bare-icon-moon")}</span>`;
     }
-  } else btn.classList.add(v === "minimal" ? "kitze-theme-minimal" : "kitze-theme-slider");
+  } else btn.classList.add(v === "minimal" ? "bare-theme-minimal" : "bare-theme-slider");
 
   const sync = () => {
     const dark = document.documentElement.classList.contains("dark");
@@ -1355,7 +1377,7 @@ function initThemeSwitch(btn) {
     btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   };
   btn.addEventListener("click", () => (toggleTheme(), sync()));
-  window.addEventListener("kitze:theme-change", sync);
+  window.addEventListener("bare:theme-change", sync);
   sync();
 }
 
@@ -1383,10 +1405,10 @@ function layoutToaster(host) {
 }
 
 export function kitzeToast({ title = "", description = "", variant, category, duration = 4000, action } = {}) {
-  let host = $(".toaster[data-kitze-toaster], .toaster");
+  let host = $(".toaster[data-bare-toaster], .toaster[data-kitze-toaster], .toaster");
   if (!host) {
     host = h("ol", "toaster");
-    host.dataset.kitzeToaster = "";
+    host.dataset.bareToaster = "";
     host.setAttribute("role", "region");
     host.setAttribute("aria-label", "Notifications");
     document.body.append(host);
@@ -1444,9 +1466,10 @@ export function kitzeToast({ title = "", description = "", variant, category, du
 export function setTheme(mode) {
   document.documentElement.classList.toggle("dark", mode === "dark");
   try {
+    localStorage.setItem("barecn-theme", mode);
     localStorage.setItem("kitze-theme", mode);
   } catch {}
-  window.dispatchEvent(new CustomEvent("kitze:theme-change", { detail: { mode } }));
+  emitDual(window, "theme-change", { mode }, false);
 }
 export const toggleTheme = () => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
 
@@ -1477,31 +1500,33 @@ export const toggleKitze = (x, o) => {
 };
 
 document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-kitze-mobile-toggle]")) return toggleForceMobile();
-  const trig = e.target.closest("[data-kitze-open]");
+  if (e.target.closest(MOBILE_TOGGLE_SEL)) return toggleForceMobile();
+  const trig = e.target.closest("[data-bare-open], [data-kitze-open]");
   if (!trig) return;
-  const target = document.getElementById(trig.dataset.kitzeOpen);
+  const targetId = trig.dataset.bareOpen || trig.dataset.kitzeOpen;
+  const target = document.getElementById(targetId);
   if (!target) return;
-  openKitze(target, trig.dataset.kitzeForceMobile === "true" ? { forceMobile: true } : undefined);
+  const forceMob = trig.dataset.bareForceMobile === "true" || trig.dataset.kitzeForceMobile === "true";
+  openKitze(target, forceMob ? { forceMobile: true } : undefined);
 });
 
 /* 17. Auto-init + MutationObserver */
 const SELECTORS = [
-  ["[data-kitze-responsive-drawer]", (e) => initResponsiveDrawer(e)],
-  ["[data-kitze-dropdown], [data-kitze-popover], [data-kitze-picker-popover]", initPopover],
-  ["[data-kitze-context-menu]", initContextMenu],
-  ["[data-kitze-select]", initSelect],
-  ["[data-kitze-multi-select]", initMultiSelect],
-  ["[data-kitze-tooltip]", initTooltip],
-  ["[data-kitze-segmented-control]", initSegmentedControl],
-  ["[data-kitze-tabs], [data-kitze-tab-panels]", initTabs],
-  ["[data-kitze-command]", (e) => initCommand(e)],
-  ["[data-kitze-search-bar]", initSearchBar],
-  ["[data-kitze-with-search-bar]", initWithSearchBar],
-  ["[data-kitze-scrolling-header]", initScrollingHeader],
-  ["[data-kitze-emoji-icon-picker], [data-kitze-emoji-picker], [data-kitze-icon-picker]", initEmojiIconPicker],
-  ["[data-kitze-theme-switch]", initThemeSwitch],
-  ["[data-kitze-input-clear]", initInputClear],
+  ["[data-bare-responsive-drawer], [data-kitze-responsive-drawer]", (e) => initResponsiveDrawer(e)],
+  ["[data-bare-dropdown], [data-bare-popover], [data-bare-picker-popover], [data-kitze-dropdown], [data-kitze-popover], [data-kitze-picker-popover]", initPopover],
+  ["[data-bare-context-menu], [data-kitze-context-menu]", initContextMenu],
+  ["[data-bare-select], [data-kitze-select]", initSelect],
+  ["[data-bare-multi-select], [data-kitze-multi-select]", initMultiSelect],
+  ["[data-bare-tooltip], [data-kitze-tooltip]", initTooltip],
+  ["[data-bare-segmented-control], [data-kitze-segmented-control]", initSegmentedControl],
+  ["[data-bare-tabs], [data-bare-tab-panels], [data-kitze-tabs], [data-kitze-tab-panels]", initTabs],
+  ["[data-bare-command], [data-kitze-command]", (e) => initCommand(e)],
+  ["[data-bare-search-bar], [data-kitze-search-bar]", initSearchBar],
+  ["[data-bare-with-search-bar], [data-kitze-with-search-bar]", initWithSearchBar],
+  ["[data-bare-scrolling-header], [data-kitze-scrolling-header]", initScrollingHeader],
+  ["[data-bare-emoji-icon-picker], [data-bare-emoji-picker], [data-bare-icon-picker], [data-kitze-emoji-icon-picker], [data-kitze-emoji-picker], [data-kitze-icon-picker]", initEmojiIconPicker],
+  ["[data-bare-theme-switch], [data-kitze-theme-switch]", initThemeSwitch],
+  ["[data-bare-input-clear], [data-kitze-input-clear]", initInputClear],
 ];
 
 export function init(root = document) {
@@ -1510,8 +1535,8 @@ export function init(root = document) {
     if (root.nodeType === 1 && root.matches(sel)) fn(root);
     root.querySelectorAll?.(sel).forEach(fn);
   }
-  const forced = document.documentElement.dataset.kitzeForceMobile === "true";
-  $$("[data-kitze-mobile-toggle]", root).forEach((b) => {
+  const forced = isForcedMobile();
+  $$(MOBILE_TOGGLE_SEL, root).forEach((b) => {
     b.setAttribute("aria-pressed", String(forced));
     b.dataset.active = String(forced);
   });
@@ -1527,44 +1552,49 @@ const boot = () => {
 };
 document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot, { once: true }) : boot();
 
-/* 18. Backwards-compatible <kitze-*> Custom Element aliases */
+/* 18. Custom Element aliases (<bare-*> primary + <kitze-*> backwards-compatible) */
 const def = (t, c) => !customElements.get(t) && customElements.define(t, c);
-def("kitze-responsive-drawer", class extends HTMLElement {
-  connectedCallback() {
-    const d = $("dialog", this);
-    if (!d) return;
-    if (this.hasAttribute("size") && !d.dataset.size) d.dataset.size = this.getAttribute("size");
-    if (this.hasAttribute("data-force-mobile") && !d.dataset.forceMobile) d.dataset.forceMobile = this.getAttribute("data-force-mobile");
-    initResponsiveDrawer(d, this);
-  }
-  open(o) { getCtrl(this)?.open(o); }
-  close() { getCtrl(this)?.close(); }
-  toggle(o) { getCtrl(this)?.toggle(o); }
-});
-def("kitze-theme-switch", class extends HTMLElement {
-  connectedCallback() {
-    if (this._w) return;
-    this._w = true;
-    const b = h("button");
-    b.type = "button";
-    b.dataset.variant = this.getAttribute("variant") || "slider";
-    this.append(b);
-    initThemeSwitch(b);
-  }
-});
-def("kitze-segmented-control", class extends HTMLElement { connectedCallback() { initSegmentedControl(this); } });
-def("kitze-tabs", class extends HTMLElement { connectedCallback() { initTabs(this); } });
-def("kitze-popover", class extends HTMLElement { connectedCallback() { initPopover(this); } });
-def("kitze-dropdown", class extends HTMLElement { connectedCallback() { initPopover(this); } });
-def("kitze-command", class extends HTMLElement {
-  connectedCallback() { const d = $("dialog", this); if (d) initCommand(d, this); }
-  open() { getCtrl(this)?.open(); }
-  close() { getCtrl(this)?.close(); }
-  toggle() { getCtrl(this)?.toggle(); }
-});
+for (const prefix of ["bare", "kitze"]) {
+  def(`${prefix}-responsive-drawer`, class extends HTMLElement {
+    connectedCallback() {
+      const d = $("dialog", this);
+      if (!d) return;
+      if (this.hasAttribute("size") && !d.dataset.size) d.dataset.size = this.getAttribute("size");
+      if (this.hasAttribute("data-force-mobile") && !d.dataset.forceMobile) d.dataset.forceMobile = this.getAttribute("data-force-mobile");
+      initResponsiveDrawer(d, this);
+    }
+    open(o) { getCtrl(this)?.open(o); }
+    close() { getCtrl(this)?.close(); }
+    toggle(o) { getCtrl(this)?.toggle(o); }
+  });
+  def(`${prefix}-theme-switch`, class extends HTMLElement {
+    connectedCallback() {
+      if (this._w) return;
+      this._w = true;
+      const b = h("button");
+      b.type = "button";
+      b.dataset.variant = this.getAttribute("variant") || "slider";
+      this.append(b);
+      initThemeSwitch(b);
+    }
+  });
+  def(`${prefix}-segmented-control`, class extends HTMLElement { connectedCallback() { initSegmentedControl(this); } });
+  def(`${prefix}-tabs`, class extends HTMLElement { connectedCallback() { initTabs(this); } });
+  def(`${prefix}-popover`, class extends HTMLElement { connectedCallback() { initPopover(this); } });
+  def(`${prefix}-dropdown`, class extends HTMLElement { connectedCallback() { initPopover(this); } });
+  def(`${prefix}-command`, class extends HTMLElement {
+    connectedCallback() { const d = $("dialog", this); if (d) initCommand(d, this); }
+    open() { getCtrl(this)?.open(); }
+    close() { getCtrl(this)?.close(); }
+    toggle() { getCtrl(this)?.toggle(); }
+  });
+}
 
-window.kitzeUI = {
+const api = {
   init, isMobile, setForceMobile, toggleForceMobile,
   dialog: openDialog, alert: kitzeAlert, confirm: kitzeConfirm, confirmDelete: kitzeConfirmDelete,
   toast: kitzeToast, setTheme, toggleTheme, open: openKitze, close: closeKitze, toggle: toggleKitze, closeClosest,
 };
+export const barecn = api;
+window.barecn = api;
+window.kitzeUI = api;

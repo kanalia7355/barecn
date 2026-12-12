@@ -1,12 +1,12 @@
 {
-  "name": "kitze-ui-basecoat",
-  "version": "0.1.0-experimental",
+  "name": "barecn",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Experimental zero-React ui.kitze component library built on Tailwind v4, Basecoat UI, native <dialog>, Popover API, and Custom Elements.",
+  "description": "Zero-React UI primitives. Pure HTML, Tailwind v4, 12 KB. Full shadcn registry support.",
   "scripts": {
-    "build:css": "tailwindcss -i src/kitze-ui.css -o dist/kitze-ui.min.css --minify",
-    "build:js": "bun build src/kitze-ui.js --minify --target=browser --outfile=dist/kitze-ui.min.js",
+    "build:css": "tailwindcss -i src/kitze-ui.css -o dist/barecn.min.css --minify && cp dist/barecn.min.css dist/kitze-ui.min.css",
+    "build:js": "bun build src/kitze-ui.js --minify --target=browser --outfile=dist/barecn.min.js && cp dist/barecn.min.js dist/kitze-ui.min.js",
     "build:demo-css": "tailwindcss -i demo/demo.css -o demo/demo.min.css --minify",
     "build": "npm run build:css && npm run build:js && npm run build:demo-css && node scripts/measure.mjs"
   },

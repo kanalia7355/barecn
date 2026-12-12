@@ -1,16 +1,33 @@
-# Kitze UI — Basecoat (Zero-React) — Full Agent Implementation Spec
+# barecn — Zero-React UI Primitives & shadcn Registry — Full Agent Implementation Spec
 
 > Complete machine-readable specification for AI coding agents (Claude, Codex, Cursor, Antigravity).
-> Live playground: https://basecoat.kitze.io
-> Concise index: https://basecoat.kitze.io/llms.txt
+> Live playground: https://barecn.kitze.io
+> Concise index: https://barecn.kitze.io/llms.txt
+
+## shadcn CLI Registry Install
+
+Install any component directly with the official `shadcn` CLI (automatically pulls `barecn` core CSS & JS into `barecn/`):
+
+```bash
+npx shadcn@latest add https://barecn.kitze.io/r/responsive-dialog.json
+npx shadcn@latest add https://barecn.kitze.io/r/barecn.json
+```
+
+Registry endpoints:
+- Master registry: `https://barecn.kitze.io/r/registry.json`
+- Core runtime & CSS: `https://barecn.kitze.io/r/barecn.json`
+- Per-component items: `https://barecn.kitze.io/r/{slug}.json`
+- Per-component docs: `https://barecn.kitze.io/c/{slug}`
+
+> Backwards-compatibility note: Legacy `data-kitze-*` attributes, `.kitze-*` classes, `<kitze-*>` custom elements, `kitze:*` events, `window.kitzeUI`, and `/dist/kitze-ui.min.{css,js}` remain supported as drop-in aliases.
 
 ## 1. Architecture & Rules for AI Agents
 
 - **Zero React / Zero Framework Lock-In**: Works in plain HTML, Go `html/template`, HTMX, Rails/Turbo, Phoenix, Laravel, Astro, Django, or Alpine.
-- **Zero Shadow DOM**: Built on **Tailwind CSS v4 + Basecoat CSS (`basecoat-css`) + Native `<dialog>` + Popover API + `data-kitze-*` attributes**. Standard Tailwind classes and Basecoat classes (`.btn`, `.input`, `.card`, `.badge`, `.kbd`, `.label`, `.accordion`, `.toaster`) work directly on elements.
-- **Prefer `data-kitze-*` attributes** as the primary API. Optional `<kitze-*>` Custom Element aliases exist for backwards compatibility (`<kitze-responsive-drawer>`, `<kitze-dropdown>`, `<kitze-popover>`, `<kitze-segmented-control>`, `<kitze-tabs>`, `<kitze-command>`, `<kitze-theme-switch>`).
-- **Automatic Hydration**: `kitze-ui.min.js` auto-runs `kitzeUI.init(document)` on `DOMContentLoaded` and attaches a `MutationObserver` on `document.documentElement` so newly inserted DOM nodes (e.g., HTMX swaps) hydrate automatically. Never manually re-bind listeners that `kitzeUI` already handles.
-- **Responsive by Default (`< 768px`)**: All 8 responsive primitives automatically switch to 1:1 pointer-tracked swipe-to-dismiss bottom sheets on mobile (or when `kitzeUI.setForceMobile(true)` is enabled). Use `data-mobile-view="keep"` or `data-responsive="false"` only when you explicitly want desktop presentation on mobile.
+- **Zero Shadow DOM**: Built on **Tailwind CSS v4 + Tailwind v4 (`barecn-css`) + Native `<dialog>` + Popover API + `data-bare-*` attributes**. Standard Tailwind classes and barecn classes (`.btn`, `.input`, `.card`, `.badge`, `.kbd`, `.label`, `.accordion`, `.toaster`) work directly on elements.
+- **Prefer `data-bare-*` attributes** as the primary API. Optional `<bare-*>` Custom Element aliases exist for backwards compatibility (`<bare-responsive-drawer>`, `<bare-dropdown>`, `<bare-popover>`, `<bare-segmented-control>`, `<bare-tabs>`, `<bare-command>`, `<bare-theme-switch>`).
+- **Automatic Hydration**: `barecn.min.js` auto-runs `barecn.init(document)` on `DOMContentLoaded` and attaches a `MutationObserver` on `document.documentElement` so newly inserted DOM nodes (e.g., HTMX swaps) hydrate automatically. Never manually re-bind listeners that `kitzeUI` already handles.
+- **Responsive by Default (`< 768px`)**: All 8 responsive primitives automatically switch to 1:1 pointer-tracked swipe-to-dismiss bottom sheets on mobile (or when `barecn.setForceMobile(true)` is enabled). Use `data-mobile-view="keep"` or `data-responsive="false"` only when you explicitly want desktop presentation on mobile.
 
 ---
 
@@ -24,12 +41,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="https://basecoat.kitze.io/dist/kitze-ui.min.css" />
+  <link rel="stylesheet" href="https://barecn.kitze.io/dist/barecn.min.css" />
   <!-- Optional pre-paint dark mode sync (prevents flash of wrong theme) -->
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem("kitze-theme");
+        var saved = localStorage.getItem("barecn-theme");
         var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.classList.toggle("dark", dark);
       } catch (e) {}
@@ -37,23 +54,23 @@
   </script>
 </head>
 <body class="bg-background text-foreground antialiased">
-  <!-- Your HTML using Basecoat + data-kitze-* attributes -->
-  <script type="module" src="https://basecoat.kitze.io/dist/kitze-ui.min.js"></script>
+  <!-- Your HTML using barecn + data-bare-* attributes -->
+  <script type="module" src="https://barecn.kitze.io/dist/barecn.min.js"></script>
 </body>
 </html>
 ```
 
-### Option B: Self-Host with Tailwind v4 + Basecoat CSS
+### Option B: Self-Host with Tailwind v4 + Tailwind v4
 
 ```bash
-bun add basecoat-css
+bun add barecn-css
 bun add -d tailwindcss @tailwindcss/cli
 ```
 
 In your app CSS (`app.css`):
 
 ```css
-@import "./kitze-ui.css"; /* already imports tailwindcss + basecoat-css */
+@import "./barecn.min.css"; /* already imports tailwindcss + barecn-css */
 @source "./**/*.html";
 ```
 
@@ -61,35 +78,35 @@ Build CSS & JS:
 
 ```bash
 npx tailwindcss -i app.css -o public/app.min.css --minify
-# Serve dist/kitze-ui.min.js as <script type="module" src="/kitze-ui.min.js"></script>
+# Serve dist/barecn.min.js as <script type="module" src="/barecn.min.js"></script>
 ```
 
 ---
 
-## 3. Global Imperative JS API (`window.kitzeUI`)
+## 3. Global Imperative JS API (`window.barecn`)
 
 ```js
 // Hydration (auto-called on DOMContentLoaded + MutationObserver)
-kitzeUI.init(root = document);
+barecn.init(root = document);
 
 // Responsive Mobile Mode
-kitzeUI.isMobile();                 // -> boolean (viewport < 768px OR force-mobile active)
-kitzeUI.setForceMobile(true);       // toggles html[data-kitze-force-mobile="true"]
-kitzeUI.toggleForceMobile();        // flips force-mobile; syncs [data-kitze-mobile-toggle] buttons
+barecn.isMobile();                 // -> boolean (viewport < 768px OR force-mobile active)
+barecn.setForceMobile(true);       // toggles html[data-bare-force-mobile="true"]
+barecn.toggleForceMobile();        // flips force-mobile; syncs [data-bare-mobile-toggle] buttons
 
 // Open / Close / Toggle declarative drawers & command palettes by ID or element
-kitzeUI.open("my-drawer");
-kitzeUI.open("my-drawer", { forceMobile: true });
-kitzeUI.close("my-drawer");
-kitzeUI.toggle("my-drawer");
-kitzeUI.closeClosest(el);           // closes nearest open [popover] or <dialog>
+barecn.open("my-drawer");
+barecn.open("my-drawer", { forceMobile: true });
+barecn.close("my-drawer");
+barecn.toggle("my-drawer");
+barecn.closeClosest(el);           // closes nearest open [popover] or <dialog>
 
 // Imperative Responsive Dialog (returns { dialog, body, close })
-const dlg = kitzeUI.dialog({
+const dlg = barecn.dialog({
   title: "Deploy Service",
   description: "Adapts automatically to Mobile Sheet Mode.",
   html: '<p class="text-sm text-muted-foreground">Ready to ship.</p>',
-  footer: '<button type="button" class="btn" data-kitze-close>Close</button>',
+  footer: '<button type="button" class="btn" data-bare-close>Close</button>',
   size: "md",                       // "sm" | "md" | "lg"
   mobileView: "bottom-drawer",      // "bottom-drawer" | "keep"
   forceMobile: false,
@@ -98,22 +115,22 @@ const dlg = kitzeUI.dialog({
 });
 
 // Imperative Alerts & Confirmations (Promise<boolean>)
-await kitzeUI.alert({ title: "Saved", description: "Changes synced.", okLabel: "OK" });
-const ok = await kitzeUI.confirm({
+await barecn.alert({ title: "Saved", description: "Changes synced.", okLabel: "OK" });
+const ok = await barecn.confirm({
   title: "Publish release?",
   description: "Notifies all connected clients.",
   confirmLabel: "Publish",
   cancelLabel: "Cancel",
   variant: "default",               // "default" | "destructive"
 });
-const del = await kitzeUI.confirmDelete({
+const del = await barecn.confirmDelete({
   title: "Confirm Delete",
   itemName: "production-db",
   confirmationText: "DELETE",       // optional exact-phrase guard
 });
 
 // Toasts (returns dismiss() function)
-kitzeUI.toast({
+barecn.toast({
   title: "Draft archived",
   description: "Moved to trash.",
   category: "info",                 // "info" | "success" | "warning" | "error"
@@ -122,27 +139,27 @@ kitzeUI.toast({
 });
 
 // Theme
-kitzeUI.setTheme("dark");           // "light" | "dark", persists to localStorage("kitze-theme")
-kitzeUI.toggleTheme();
+barecn.setTheme("dark");           // "light" | "dark", persists to localStorage("barecn-theme")
+barecn.toggleTheme();
 ```
 
 ### Custom Events Emitted
 
 | Event | Target / Bubbles | `event.detail` |
 | --- | --- | --- |
-| `kitze:open` / `kitze:close` | drawer element (bubbles) | `null` |
-| `kitze:change` | select, multi-select, segmented-control, pickers (bubbles) | `{ value, label }` / `{ values, labels }` / `{ value }` / `{ kind, value, color }` |
-| `kitze:tab-change` | tab-panels / tabs (bubbles) | `{ value }` |
-| `kitze:search` | search-bar / with-search-bar (bubbles) | `{ value }` |
-| `kitze:confirmed-delete` | menu item / menu owner (bubbles) | `{ bypassed: boolean, item: HTMLElement }` |
-| `kitze:theme-change` | `window` | `{ mode: "light" \| "dark" }` |
-| `kitze:mobile-mode-change` | `window` | `{ forceMobile: boolean, isMobile: boolean }` |
+| `bare:open` / `bare:close` | drawer element (bubbles) | `null` |
+| `bare:change` | select, multi-select, segmented-control, pickers (bubbles) | `{ value, label }` / `{ values, labels }` / `{ value }` / `{ kind, value, color }` |
+| `bare:tab-change` | tab-panels / tabs (bubbles) | `{ value }` |
+| `bare:search` | search-bar / with-search-bar (bubbles) | `{ value }` |
+| `bare:confirmed-delete` | menu item / menu owner (bubbles) | `{ bypassed: boolean, item: HTMLElement }` |
+| `bare:theme-change` | `window` | `{ mode: "light" \| "dark" }` |
+| `bare:mobile-mode-change` | `window` | `{ forceMobile: boolean, isMobile: boolean }` |
 
 ### Global Click Delegation Attributes
 
-- `data-kitze-open="<id>"` — Opens any `<dialog data-kitze-responsive-drawer>` or `<dialog data-kitze-command>` by ID. Add `data-kitze-force-mobile="true"` on the trigger to force sheet mode for that opening.
-- `data-kitze-close` — Closes the enclosing drawer/dialog or popover.
-- `data-kitze-mobile-toggle` — Toggles global Mobile Sheet Mode (`html[data-kitze-force-mobile="true"]`) and syncs `aria-pressed` / `data-active`.
+- `data-bare-open="<id>"` — Opens any `<dialog data-bare-responsive-drawer>` or `<dialog data-bare-command>` by ID. Add `data-bare-force-mobile="true"` on the trigger to force sheet mode for that opening.
+- `data-bare-close` — Closes the enclosing drawer/dialog or popover.
+- `data-bare-mobile-toggle` — Toggles global Mobile Sheet Mode (`html[data-bare-force-mobile="true"]`) and syncs `aria-pressed` / `data-active`.
 
 ---
 
@@ -150,29 +167,29 @@ kitzeUI.toggleTheme();
 
 ### 4.1 ResponsiveDialog / BottomDrawer / SimpleDialog
 Centered modal on desktop (`>= 768px`), 1:1 pointer-tracked swipe-to-dismiss bottom sheet on mobile.
-Attributes: `data-kitze-responsive-drawer`, `data-size="sm|md|lg"`, `data-force-mobile="true"`, `data-mobile-view="keep"`.
-Alias: `<kitze-responsive-drawer id="..." size="md">`.
+Attributes: `data-bare-responsive-drawer`, `data-size="sm|md|lg"`, `data-force-mobile="true"`, `data-mobile-view="keep"`.
+Alias: `<bare-responsive-drawer id="..." size="md">`.
 
 ```html
-<button type="button" class="btn" data-kitze-open="project-settings">Open Settings</button>
+<button type="button" class="btn" data-bare-open="project-settings">Open Settings</button>
 
-<dialog id="project-settings" data-kitze-responsive-drawer data-size="md" aria-labelledby="dlg-title">
-  <div class="kitze-drawer-panel">
-    <div class="kitze-drawer-handle-bar"><div class="kitze-drawer-handle"></div></div>
-    <header class="kitze-drawer-header">
+<dialog id="project-settings" data-bare-responsive-drawer data-size="md" aria-labelledby="dlg-title">
+  <div class="bare-drawer-panel">
+    <div class="bare-drawer-handle-bar"><div class="bare-drawer-handle"></div></div>
+    <header class="bare-drawer-header">
       <div>
-        <h2 id="dlg-title" class="kitze-drawer-title">Project Settings</h2>
-        <p class="kitze-drawer-desc">Modal on desktop, swipe sheet on mobile.</p>
+        <h2 id="dlg-title" class="bare-drawer-title">Project Settings</h2>
+        <p class="bare-drawer-desc">Modal on desktop, swipe sheet on mobile.</p>
       </div>
-      <button type="button" class="kitze-drawer-close" data-kitze-close aria-label="Close">✕</button>
+      <button type="button" class="bare-drawer-close" data-bare-close aria-label="Close">✕</button>
     </header>
-    <div class="kitze-drawer-body space-y-3">
+    <div class="bare-drawer-body space-y-3">
       <label class="label" for="proj-name">Project name</label>
       <input id="proj-name" class="input" type="text" value="my-app" />
     </div>
-    <footer class="kitze-drawer-footer">
-      <button type="button" class="btn" data-variant="outline" data-kitze-close>Cancel</button>
-      <button type="button" class="btn" data-kitze-close>Save</button>
+    <footer class="bare-drawer-footer">
+      <button type="button" class="btn" data-variant="outline" data-bare-close>Cancel</button>
+      <button type="button" class="btn" data-bare-close>Save</button>
     </footer>
   </div>
 </dialog>
@@ -180,21 +197,21 @@ Alias: `<kitze-responsive-drawer id="..." size="md">`.
 
 ### 4.2 ResponsiveDropdownMenu
 Anchored Popover API menu on desktop; bottom drawer menu on mobile. Supports 2-step `data-confirm-inline` delete with `⌘/Ctrl+click` bypass.
-Attributes: `data-kitze-dropdown`, `data-title="..."`, `data-align="start|center|end"`, `data-responsive="true|false"`.
-Alias: `<kitze-dropdown>`.
+Attributes: `data-bare-dropdown`, `data-title="..."`, `data-align="start|center|end"`, `data-responsive="true|false"`.
+Alias: `<bare-dropdown>`.
 
 ```html
-<div data-kitze-dropdown data-title="Workspace Actions">
+<div data-bare-dropdown data-title="Workspace Actions">
   <button type="button" class="btn" data-variant="outline" data-popover-trigger aria-haspopup="menu" aria-expanded="false">
     Actions ▾
   </button>
   <div popover="auto" role="menu">
-    <div class="kitze-menu-label">Manage</div>
-    <button type="button" class="kitze-menu-item" role="menuitem">
+    <div class="bare-menu-label">Manage</div>
+    <button type="button" class="bare-menu-item" role="menuitem">
       <span>Duplicate</span><kbd class="kbd">⌘D</kbd>
     </button>
-    <div class="kitze-menu-separator"></div>
-    <button type="button" class="kitze-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline data-confirm-label="Sure? Click again">
+    <div class="bare-menu-separator"></div>
+    <button type="button" class="bare-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline data-confirm-label="Sure? Click again">
       <span>Delete item</span><kbd class="kbd">⌫</kbd>
     </button>
   </div>
@@ -205,26 +222,26 @@ Alias: `<kitze-dropdown>`.
 Right-click context menu on desktop; 450ms long-press on `[data-context-trigger]` or click `[data-context-open]` opens bottom sheet on mobile.
 
 ```html
-<div data-kitze-context-menu data-title="File Actions">
+<div data-bare-context-menu data-title="File Actions">
   <div data-context-trigger class="rounded-lg border border-dashed p-4 flex items-center justify-between">
     <span>release-v2.tar.gz</span>
     <button type="button" class="btn" data-variant="outline" data-size="xs" data-context-open>⋮ Menu</button>
   </div>
   <div popover="auto" role="menu">
-    <button type="button" class="kitze-menu-item" role="menuitem">Rename</button>
-    <button type="button" class="kitze-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline>Delete</button>
+    <button type="button" class="bare-menu-item" role="menuitem">Rename</button>
+    <button type="button" class="bare-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline>Delete</button>
   </div>
 </div>
 ```
 
 ### 4.4 ResponsiveSelect / SimpleSelect
-Searchable keyboard listbox on desktop, bottom drawer on mobile. Syncs a hidden `<input name="...">` for native form submission and emits `kitze:change`.
+Searchable keyboard listbox on desktop, bottom drawer on mobile. Syncs a hidden `<input name="...">` for native form submission and emits `bare:change`.
 
 ```html
-<div data-kitze-select data-name="runtime" data-value="basecoat" data-searchable="true" data-title="Choose Runtime">
-  <button type="button" class="kitze-select-trigger" data-select-trigger aria-haspopup="listbox" aria-expanded="false"></button>
+<div data-bare-select data-name="runtime" data-value="barecn" data-searchable="true" data-title="Choose Runtime">
+  <button type="button" class="bare-select-trigger" data-select-trigger aria-haspopup="listbox" aria-expanded="false"></button>
   <div popover="auto" role="listbox">
-    <button type="button" role="option" data-value="basecoat" data-label="Basecoat + Native">Basecoat + Native</button>
+    <button type="button" role="option" data-value="barecn" data-label="barecn + Native">barecn + Native</button>
     <button type="button" role="option" data-value="htmx" data-label="HTMX + Go">HTMX + Go</button>
     <button type="button" role="option" data-value="alpine" data-label="Alpine.js">Alpine.js</button>
   </div>
@@ -235,8 +252,8 @@ Searchable keyboard listbox on desktop, bottom drawer on mobile. Syncs a hidden 
 Live search, removable chips up to `data-max-badges`, Select All / Clear footer, synced multiple hidden `<input>`s, and mobile sheet.
 
 ```html
-<div data-kitze-multi-select data-name="tags" data-value="dialog,popover" data-max-badges="3" data-title="Filter Tags" data-placeholder="Choose tags...">
-  <button type="button" class="kitze-select-trigger w-full" data-select-trigger aria-haspopup="listbox" aria-expanded="false"></button>
+<div data-bare-multi-select data-name="tags" data-value="dialog,popover" data-max-badges="3" data-title="Filter Tags" data-placeholder="Choose tags...">
+  <button type="button" class="bare-select-trigger w-full" data-select-trigger aria-haspopup="listbox" aria-expanded="false"></button>
   <div popover="auto" role="listbox" aria-multiselectable="true">
     <button type="button" role="option" data-value="dialog" data-label="Dialog">Dialog</button>
     <button type="button" role="option" data-value="popover" data-label="Popover API">Popover API</button>
@@ -246,17 +263,17 @@ Live search, removable chips up to `data-max-badges`, Select All / Clear footer,
 ```
 
 ### 4.6 PickerPopover / ResponsivePopover / SimplePopover
-Viewport-flipping Popover API on desktop; add `data-responsive="true"` (or use `data-kitze-picker-popover`) for mobile bottom sheet. Alias: `<kitze-popover>`.
+Viewport-flipping Popover API on desktop; add `data-responsive="true"` (or use `data-bare-picker-popover`) for mobile bottom sheet. Alias: `<bare-popover>`.
 
 ```html
-<div data-kitze-popover data-responsive="true" data-title="Edit Webhook" data-align="start">
+<div data-bare-popover data-responsive="true" data-title="Edit Webhook" data-align="start">
   <button type="button" class="btn" data-variant="outline" data-popover-trigger aria-expanded="false">Edit Webhook</button>
   <div popover="auto" class="w-72 p-4 space-y-3">
     <label class="label" for="hook-url">Endpoint URL</label>
     <input id="hook-url" class="input" type="url" value="https://example.com/hook" />
     <div class="flex justify-end gap-2">
-      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-kitze-close>Cancel</button>
-      <button type="button" class="btn" data-size="sm" data-kitze-close>Save</button>
+      <button type="button" class="btn" data-variant="ghost" data-size="sm" data-bare-close>Cancel</button>
+      <button type="button" class="btn" data-size="sm" data-bare-close>Save</button>
     </div>
   </div>
 </div>
@@ -266,17 +283,17 @@ Viewport-flipping Popover API on desktop; add `data-responsive="true"` (or use `
 Hover/focus top-layer tooltip on desktop; tap opens bottom sheet (`data-mobile-view="bottom-drawer"`), inline popover (`data-mobile-view="popover"`), or stays disabled (`data-mobile-view="keep"`). Toggle `data-tooltip-disabled="true"` for ConditionalTooltip.
 
 ```html
-<button type="button" class="btn" data-variant="outline" data-kitze-tooltip="Deploys with zero downtime." data-mobile-view="bottom-drawer" data-title="Deploys">
+<button type="button" class="btn" data-variant="outline" data-bare-tooltip="Deploys with zero downtime." data-mobile-view="bottom-drawer" data-title="Deploys">
   Hover / Tap
 </button>
-<button type="button" class="kitze-help-circle" data-kitze-tooltip="Rotate key if exposed." data-mobile-view="bottom-drawer" data-title="API Key" aria-label="Help">?</button>
+<button type="button" class="bare-help-circle" data-bare-tooltip="Rotate key if exposed." data-mobile-view="bottom-drawer" data-title="API Key" aria-label="Help">?</button>
 ```
 
 ### 4.8 ResponsiveSegmentedControl
-Gliding CSS-var pill indicator on desktop; collapses to compact mobile bottom-drawer picker when `data-mobile-select="true"`. Emits `kitze:change`. Alias: `<kitze-segmented-control>`.
+Gliding CSS-var pill indicator on desktop; collapses to compact mobile bottom-drawer picker when `data-mobile-select="true"`. Emits `bare:change`. Alias: `<bare-segmented-control>`.
 
 ```html
-<div data-kitze-segmented-control data-mobile-select="true" data-title="Billing Cycle">
+<div data-bare-segmented-control data-mobile-select="true" data-title="Billing Cycle">
   <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>
   <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>
   <button type="button" role="tab" aria-selected="false" data-value="lifetime">Lifetime</button>
@@ -284,21 +301,21 @@ Gliding CSS-var pill indicator on desktop; collapses to compact mobile bottom-dr
 ```
 
 ### 4.9 Command / Spotlight (`⌘K` / `Ctrl+K`)
-Native `<dialog>` command palette with live keyword search, group auto-hiding, Arrow/Enter/Esc keyboard nav, and mobile sheet layout. Alias: `<kitze-command shortcut>`.
+Native `<dialog>` command palette with live keyword search, group auto-hiding, Arrow/Enter/Esc keyboard nav, and mobile sheet layout. Alias: `<bare-command shortcut>`.
 
 ```html
-<button type="button" class="btn" data-variant="outline" data-kitze-open="spotlight">Search <kbd class="kbd ml-1">⌘K</kbd></button>
+<button type="button" class="btn" data-variant="outline" data-bare-open="spotlight">Search <kbd class="kbd ml-1">⌘K</kbd></button>
 
-<dialog id="spotlight" data-kitze-command data-shortcut aria-label="Command palette">
-  <div class="kitze-command-box">
-    <div class="kitze-command-input-wrap">
-      <input class="kitze-command-input" type="search" placeholder="Search commands..." autocomplete="off" />
+<dialog id="spotlight" data-bare-command data-shortcut aria-label="Command palette">
+  <div class="bare-command-box">
+    <div class="bare-command-input-wrap">
+      <input class="bare-command-input" type="search" placeholder="Search commands..." autocomplete="off" />
       <kbd class="kbd">ESC</kbd>
     </div>
-    <div class="kitze-command-list">
-      <div class="kitze-command-group">
-        <div class="kitze-command-group-label">Actions</div>
-        <button type="button" class="kitze-command-item" data-keywords="dark light theme" onclick="kitzeUI.toggleTheme()">
+    <div class="bare-command-list">
+      <div class="bare-command-group">
+        <div class="bare-command-group-label">Actions</div>
+        <button type="button" class="bare-command-item" data-keywords="dark light theme" onclick="barecn.toggleTheme()">
           <span>Toggle Theme</span><kbd class="kbd">T</kbd>
         </button>
       </div>
@@ -309,11 +326,11 @@ Native `<dialog>` command palette with live keyword search, group auto-hiding, A
 ```
 
 ### 4.10 TabPanels & Tabs
-Pair `data-kitze-tab-panels` with `data-kitze-segmented-control` (or standard `data-kitze-tabs` + `[role="tablist"]`). Emits `kitze:tab-change`. Alias: `<kitze-tabs>`.
+Pair `data-bare-tab-panels` with `data-bare-segmented-control` (or standard `data-bare-tabs` + `[role="tablist"]`). Emits `bare:tab-change`. Alias: `<bare-tabs>`.
 
 ```html
-<div data-kitze-tab-panels class="space-y-3">
-  <div data-kitze-segmented-control data-mobile-select="true">
+<div data-bare-tab-panels class="space-y-3">
+  <div data-bare-segmented-control data-mobile-select="true">
     <button type="button" role="tab" aria-selected="true" data-value="overview">Overview</button>
     <button type="button" role="tab" aria-selected="false" data-value="code">Code</button>
   </div>
@@ -323,108 +340,108 @@ Pair `data-kitze-tab-panels` with `data-kitze-segmented-control` (or standard `d
 ```
 
 ### 4.11 SearchBar & WithSearchBar
-`data-kitze-search-bar` adds an auto-toggled clear button + `Esc` clear. `data-kitze-with-search-bar` swaps a toolbar header in-place into an auto-focused search input. Both emit `kitze:search`.
+`data-bare-search-bar` adds an auto-toggled clear button + `Esc` clear. `data-bare-with-search-bar` swaps a toolbar header in-place into an auto-focused search input. Both emit `bare:search`.
 
 ```html
-<div data-kitze-with-search-bar>
+<div data-bare-with-search-bar>
   <div data-search-content>
     <span class="text-sm font-medium">Items</span>
-    <button type="button" class="kitze-hoverable-icon" data-search-trigger aria-label="Search">🔍</button>
+    <button type="button" class="bare-hoverable-icon" data-search-trigger aria-label="Search">🔍</button>
   </div>
   <div data-search-panel>
-    <div class="kitze-search-bar">
+    <div class="bare-search-bar">
       <input type="text" placeholder="Filter..." aria-label="Filter" />
-      <button type="button" class="kitze-search-clear" data-search-clear aria-label="Clear">✕</button>
+      <button type="button" class="bare-search-clear" data-search-clear aria-label="Clear">✕</button>
     </div>
   </div>
 </div>
 ```
 
 ### 4.12 ScrollingHeader & PageHeader
-`data-kitze-scrolling-header` sets `data-scrolled="true"` past `data-threshold` pixels. `.kitze-page-header` provides a 3-slot responsive header grid.
+`data-bare-scrolling-header` sets `data-scrolled="true"` past `data-threshold` pixels. `.bare-page-header` provides a 3-slot responsive header grid.
 
 ```html
-<header data-kitze-scrolling-header data-threshold="24">...</header>
+<header data-bare-scrolling-header data-threshold="24">...</header>
 
-<div class="kitze-page-header">
-  <div class="kitze-page-header-left">Brand</div>
-  <div class="kitze-page-header-mid">Navigation</div>
-  <div class="kitze-page-header-right"><button class="btn" data-size="xs">Action</button></div>
+<div class="bare-page-header">
+  <div class="bare-page-header-left">Brand</div>
+  <div class="bare-page-header-mid">Navigation</div>
+  <div class="bare-page-header-right"><button class="btn" data-size="xs">Action</button></div>
 </div>
 ```
 
 ### 4.13 EmojiIconPicker, EmojiPicker & IconPicker
-Zero external icon requests. Desktop popover, mobile sheet. Emits `kitze:change` with `{ kind, value, color }` and syncs hidden `<input name="...">` as `"emoji:🚀"` or `"icon:rocket"`.
+Zero external icon requests. Desktop popover, mobile sheet. Emits `bare:change` with `{ kind, value, color }` and syncs hidden `<input name="...">` as `"emoji:🚀"` or `"icon:rocket"`.
 
 ```html
-<div data-kitze-emoji-icon-picker data-name="workspace_icon" data-kind="emoji" data-value="🚀" data-label="Workspace" data-title="Pick Identity"></div>
-<div data-kitze-emoji-picker data-value="🔥" data-label="Reaction"></div>
-<div data-kitze-icon-picker data-value="sparkles" data-color="#7c3aed"></div>
+<div data-bare-emoji-icon-picker data-name="workspace_icon" data-kind="emoji" data-value="🚀" data-label="Workspace" data-title="Pick Identity"></div>
+<div data-bare-emoji-picker data-value="🔥" data-label="Reaction"></div>
+<div data-bare-icon-picker data-value="sparkles" data-color="#7c3aed"></div>
 ```
 
 ### 4.14 Forms, Controls & Buttons
 ```html
 <!-- Input with left/right affixes and live clear button -->
-<div class="kitze-input-wrap" data-kitze-input-clear>
-  <span class="kitze-input-left">@</span>
+<div class="bare-input-wrap" data-bare-input-clear>
+  <span class="bare-input-left">@</span>
   <input class="input" type="text" value="kitze" />
-  <span class="kitze-input-right">
-    <button type="button" class="kitze-input-clear" data-clear-btn aria-label="Clear">✕</button>
+  <span class="bare-input-right">
+    <button type="button" class="bare-input-clear" data-clear-btn aria-label="Clear">✕</button>
   </span>
 </div>
 
 <!-- LabeledCheckbox, LabeledSwitch, RadioGroup -->
-<label class="kitze-labeled-control"><input type="checkbox" class="input" checked /><span>Enable feature</span></label>
-<label class="kitze-labeled-control"><input type="checkbox" class="input" role="switch" checked /><span>Dark mode</span></label>
-<div class="kitze-radio-group" data-orientation="horizontal" role="radiogroup">
-  <label class="kitze-radio-item"><input type="radio" class="input" name="plan" value="free" checked /><span>Free</span></label>
-  <label class="kitze-radio-item"><input type="radio" class="input" name="plan" value="pro" /><span>Pro</span></label>
+<label class="bare-labeled-control"><input type="checkbox" class="input" checked /><span>Enable feature</span></label>
+<label class="bare-labeled-control"><input type="checkbox" class="input" role="switch" checked /><span>Dark mode</span></label>
+<div class="bare-radio-group" data-orientation="horizontal" role="radiogroup">
+  <label class="bare-radio-item"><input type="radio" class="input" name="plan" value="free" checked /><span>Free</span></label>
+  <label class="bare-radio-item"><input type="radio" class="input" name="plan" value="pro" /><span>Pro</span></label>
 </div>
 
 <!-- CustomButton with color & loading spinner -->
-<button type="button" class="btn kitze-btn" data-color="violet" data-size="sm">Deploy</button>
-<button type="button" class="btn kitze-btn" data-loading="true" data-size="sm">Saving...</button>
+<button type="button" class="btn bare-btn" data-color="violet" data-size="sm">Deploy</button>
+<button type="button" class="btn bare-btn" data-loading="true" data-size="sm">Saving...</button>
 ```
 
 ### 4.15 Display & Utility Primitives
 ```html
 <!-- ThemeSwitch (slider or minimal) -->
-<button type="button" data-kitze-theme-switch data-variant="slider"></button>
-<button type="button" data-kitze-theme-switch data-variant="minimal"></button>
+<button type="button" data-bare-theme-switch data-variant="slider"></button>
+<button type="button" data-bare-theme-switch data-variant="minimal"></button>
 
 <!-- CustomBadge & ProBadge -->
-<span class="kitze-badge" data-color="emerald" data-appearance="solid">Live</span>
-<span class="kitze-badge" data-color="amber" data-appearance="outline">Beta</span>
-<span class="kitze-pro-badge">✦ PRO</span>
+<span class="bare-badge" data-color="emerald" data-appearance="solid">Live</span>
+<span class="bare-badge" data-color="amber" data-appearance="outline">Beta</span>
+<span class="bare-pro-badge">✦ PRO</span>
 
 <!-- MacWindow -->
-<div class="kitze-mac-window" data-theme="dark">
-  <div class="kitze-mac-titlebar">
-    <div class="kitze-mac-lights">
-      <span class="kitze-mac-light" data-dot="red"></span>
-      <span class="kitze-mac-light" data-dot="yellow"></span>
-      <span class="kitze-mac-light" data-dot="green"></span>
+<div class="bare-mac-window" data-theme="dark">
+  <div class="bare-mac-titlebar">
+    <div class="bare-mac-lights">
+      <span class="bare-mac-light" data-dot="red"></span>
+      <span class="bare-mac-light" data-dot="yellow"></span>
+      <span class="bare-mac-light" data-dot="green"></span>
     </div>
-    <div class="kitze-mac-title">terminal — zsh</div>
+    <div class="bare-mac-title">terminal — zsh</div>
   </div>
   <div class="p-3">Content</div>
 </div>
 
 <!-- Spinners -->
-<span class="kitze-spinner" data-size="md" aria-label="Loading"></span>
-<div class="kitze-fill-height-spinner"><span class="kitze-spinner" data-size="md"></span></div>
-<div class="kitze-full-page-spinner"><span class="kitze-spinner" data-size="lg"></span></div>
+<span class="bare-spinner" data-size="md" aria-label="Loading"></span>
+<div class="bare-fill-height-spinner"><span class="bare-spinner" data-size="md"></span></div>
+<div class="bare-full-page-spinner"><span class="bare-spinner" data-size="lg"></span></div>
 
 <!-- KbdShortcutsList -->
-<div class="kitze-kbd-list">
-  <div class="kitze-kbd-row"><span>Command palette</span><span class="kitze-kbd-shortcuts"><kbd class="kbd">⌘</kbd><kbd class="kbd">K</kbd></span></div>
+<div class="bare-kbd-list">
+  <div class="bare-kbd-row"><span>Command palette</span><span class="bare-kbd-shortcuts"><kbd class="kbd">⌘</kbd><kbd class="kbd">K</kbd></span></div>
 </div>
 
 <!-- GradientText, FaviconImage, HoverableIcon, SocialLoginButton, PolarCheckoutButton, SimpleAccordion -->
-<span class="kitze-gradient-text" data-preset="ocean">Ocean</span>
-<div class="kitze-favicon-image" style="--fav-size:44px;--fav-from:#3b82f6;--fav-to:#06b6d4">🚀</div>
-<button type="button" class="kitze-hoverable-icon" data-kitze-tooltip="Share" aria-label="Share">↗</button>
-<button type="button" class="kitze-social-btn" data-provider="github" data-brand="true">GitHub</button>
-<button type="button" class="kitze-polar-btn kitze-btn">Buy for macOS — $29</button>
+<span class="bare-gradient-text" data-preset="ocean">Ocean</span>
+<div class="bare-favicon-image" style="--fav-size:44px;--fav-from:#3b82f6;--fav-to:#06b6d4">🚀</div>
+<button type="button" class="bare-hoverable-icon" data-bare-tooltip="Share" aria-label="Share">↗</button>
+<button type="button" class="bare-social-btn" data-provider="github" data-brand="true">GitHub</button>
+<button type="button" class="bare-polar-btn bare-btn">Buy for macOS — $29</button>
 <section class="accordion"><details><summary><span>Question</span></summary><p>Answer</p></details></section>
 ```

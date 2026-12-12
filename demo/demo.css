@@ -1,8 +1,10 @@
 @import "../src/kitze-ui.css";
 @source "./index.html";
+@source "../components.go";
+@source "../component_page.go";
 
 /* ============================================================================
-   ui.kitze / basecoat — Docs Shell & Warm Lime Palette (ui.kitze.io parity)
+   barecn — Docs Shell & Warm Lime Palette
    ============================================================================ */
 :root {
   --background: hsl(48 25% 97%);

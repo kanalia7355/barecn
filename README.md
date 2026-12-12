@@ -1,23 +1,32 @@
-# kitze-ui-basecoat
+# barecn
 
-Zero-React `ui.kitze` component primitives built on **Tailwind CSS v4 + Basecoat CSS (`basecoat-css`) + Native `<dialog>` + Popover API + `data-kitze-*` attributes** (with optional `<kitze-*>` Custom Element aliases).
+Zero-React UI primitives. Pure HTML, Tailwind v4, 12 KB. Built on native `<dialog>`, Popover API, and `data-bare-*` attributes (with `<bare-*>` Custom Element aliases and backwards-compatible `data-kitze-*` / `window.kitzeUI` aliases). Full `shadcn` CLI registry support.
 
-Live docs & playground: `https://basecoat.kitze.io`
-Agent endpoints: `https://basecoat.kitze.io/llms.txt` and `https://basecoat.kitze.io/llms-full.txt`
+- Live docs & playground: `https://barecn.kitze.io`
+- Per-component pages: `https://barecn.kitze.io/c/{slug}`
+- Dynamic OG images: `https://barecn.kitze.io/og/{slug}.png`
+- shadcn Registry: `https://barecn.kitze.io/r/registry.json`
+- Agent endpoints: `https://barecn.kitze.io/llms.txt` and `https://barecn.kitze.io/llms-full.txt`
+
+## Install via shadcn CLI
+
+```bash
+npx shadcn@latest add https://barecn.kitze.io/r/responsive-dialog.json
+```
 
 ## Primitives
 
 | Primitive | First-Class Attribute | Custom Element Alias |
 | --- | --- | --- |
-| ResponsiveDrawer | `<dialog data-kitze-responsive-drawer>` (`data-force-mobile="true"` supported) | `<kitze-responsive-drawer>` |
-| Dropdown Menu | `<div data-kitze-dropdown>` (2-step `data-confirm-inline` + `⌘/Ctrl+click` bypass) | `<kitze-dropdown>` |
-| Popover | `<div data-kitze-popover>` (smart viewport flip) | `<kitze-popover>` |
-| SegmentedControl | `<div data-kitze-segmented-control>` (gliding CSS-var pill + roving tabindex) | `<kitze-segmented-control>` |
-| Tabs | `<div data-kitze-tabs>` (ARIA tablist + Arrow/Home/End nav) | `<kitze-tabs>` |
-| Command Palette | `<dialog data-kitze-command data-shortcut>` (`⌘K` / `Ctrl+K`) | `<kitze-command shortcut>` |
-| Theme Switch | `<button data-kitze-theme-switch data-variant="slider\|minimal">` | `<kitze-theme-switch>` |
-| Toasts | `window.kitzeUI.toast({ title, description, category, action })` | Basecoat `.toaster` / `.toast` |
-| Auto-Init | `window.kitzeUI.init(root)` + automatic `DOMContentLoaded` & `MutationObserver` | — |
+| ResponsiveDialog | `<dialog data-bare-responsive-drawer>` (`data-force-mobile="true"` supported) | `<bare-responsive-drawer>` |
+| Dropdown Menu | `<div data-bare-dropdown>` (2-step `data-confirm-inline` + `⌘/Ctrl+click` bypass) | `<bare-dropdown>` |
+| Popover | `<div data-bare-popover>` (smart viewport flip + mobile sheet) | `<bare-popover>` |
+| SegmentedControl | `<div data-bare-segmented-control>` (gliding CSS-var pill + roving tabindex) | `<bare-segmented-control>` |
+| Tabs | `<div data-bare-tabs>` / `<div data-bare-tab-panels>` | `<bare-tabs>` |
+| Command Palette | `<dialog data-bare-command data-shortcut>` (`⌘K` / `Ctrl+K`) | `<bare-command shortcut>` |
+| Theme Switch | `<button data-bare-theme-switch data-variant="slider\|minimal">` | `<bare-theme-switch>` |
+| Toasts | `window.barecn.toast({ title, description, category, action })` | `.toaster` / `.toast` |
+| Auto-Init | `window.barecn.init(root)` + automatic `DOMContentLoaded` & `MutationObserver` | — |
 
 ## Build & Run
 

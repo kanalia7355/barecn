@@ -3,8 +3,8 @@ import zlib from "node:zlib";
 import path from "node:path";
 
 const files = [
-  { label: "kitze-ui.min.js (full zero-React runtime)", path: "dist/kitze-ui.min.js" },
-  { label: "kitze-ui.min.css (Tailwind v4 + Basecoat + ui.kitze)", path: "dist/kitze-ui.min.css" },
+  { label: "barecn.min.js (full zero-React runtime)", path: "dist/barecn.min.js" },
+  { label: "barecn.min.css (Tailwind v4 + barecn primitives)", path: "dist/barecn.min.css" },
   { label: "demo.min.css (with showcase utilities)", path: "demo/demo.min.css" },
 ];
 
@@ -28,7 +28,7 @@ for (const f of files) {
   });
 }
 
-console.log("\n=== ui.kitze Basecoat Bundle Sizes (Zero React) ===");
+console.log("\n=== barecn Bundle Sizes (Zero React) ===");
 for (const r of rows) {
   console.log(`- ${r.file}`);
   console.log(`    Minified: ${r.raw} | Gzip: ${r.gzip} | Brotli: ${r.brotli}`);
