@@ -81,6 +81,7 @@ func writeBytes(w http.ResponseWriter, r *http.Request, data []byte, ctype, cach
 func serveEmbedded(fsys fs.FS, filePath, defaultCC string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
@@ -218,6 +219,7 @@ func newHandler() (http.Handler, string, string, error) {
 
 	mux.HandleFunc("/api/sponsors", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
@@ -239,6 +241,7 @@ func newHandler() (http.Handler, string, string, error) {
 	// SEO, robots & agent specs
 	mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
@@ -246,6 +249,7 @@ func newHandler() (http.Handler, string, string, error) {
 	})
 	mux.HandleFunc("/robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
@@ -259,6 +263,7 @@ func newHandler() (http.Handler, string, string, error) {
 	mux.HandleFunc("/og/home.png", serveEmbedded(assets, "assets/og-home.png", "public, max-age=86400"))
 	mux.HandleFunc("/og/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
@@ -310,6 +315,7 @@ func newHandler() (http.Handler, string, string, error) {
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}

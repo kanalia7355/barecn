@@ -34,12 +34,19 @@ type CategoryGroup struct {
 	Components []Component
 }
 
+func (c Component) SnippetLanguage() string {
+	if c.Slug == "ui-alert" || c.Slug == "toast" {
+		return "js"
+	}
+	return "html"
+}
+
 func (c Component) RegistryHTML() string {
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf("<!-- barecn component: %s (%s) -->\n", c.Name, c.Slug))
 	b.WriteString(fmt.Sprintf("<!-- Docs: https://barecn.kitze.io/c/%s -->\n", c.Slug))
 	b.WriteString("<!-- Requires barecn/barecn.min.css and barecn/barecn.min.js loaded once per page -->\n\n")
-	if c.Slug == "ui-alert" || c.Slug == "toast" {
+	if c.SnippetLanguage() == "js" {
 		b.WriteString("<script type=\"module\">\n")
 		b.WriteString(c.SnippetAttr)
 		b.WriteString("\n</script>\n")
@@ -51,10 +58,7 @@ func (c Component) RegistryHTML() string {
 }
 
 func (c Component) BotSpec() string {
-	lang := "html"
-	if c.Slug == "ui-alert" || c.Slug == "toast" {
-		lang = "js"
-	}
+	lang := c.SnippetLanguage()
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf("# %s — barecn (Zero-React)\n", c.Name))
 	b.WriteString(fmt.Sprintf("Docs: https://barecn.kitze.io/c/%s\n", c.Slug))
@@ -154,8 +158,27 @@ var catalog = []Component{
     </footer>
   </div>
 </dialog>`,
-		SnippetTag: `<bare-responsive-drawer id="settings" size="md">
-  <dialog><div class="bare-drawer-panel">...</div></dialog>
+		SnippetTag: `<button type="button" class="btn" data-bare-open="settings">Open Dialog</button>
+<bare-responsive-drawer id="settings" size="md">
+  <dialog>
+    <div class="bare-drawer-panel">
+      <div class="bare-drawer-handle-bar"><div class="bare-drawer-handle"></div></div>
+      <header class="bare-drawer-header">
+        <div>
+          <h2 class="bare-drawer-title">Settings</h2>
+          <p class="bare-drawer-desc">Centered on desktop, bottom sheet on mobile.</p>
+        </div>
+        <button type="button" class="bare-drawer-close" data-bare-close aria-label="Close">✕</button>
+      </header>
+      <div class="bare-drawer-body">
+        <p class="text-sm text-muted-foreground">Dialog content goes here.</p>
+      </div>
+      <footer class="bare-drawer-footer">
+        <button type="button" class="btn" data-variant="outline" data-bare-close>Cancel</button>
+        <button type="button" class="btn" data-bare-close>Save</button>
+      </footer>
+    </div>
+  </dialog>
 </bare-responsive-drawer>`,
 		APIRows: []APIRow{
 			{"data-bare-responsive-drawer", "boolean", "Activates responsive dialog / swipeable mobile bottom sheet behavior on <dialog>."},
@@ -202,7 +225,14 @@ var catalog = []Component{
     <button type="button" class="bare-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline data-confirm-label="Sure? Click again">Delete</button>
   </div>
 </div>`,
-		SnippetTag: `<bare-dropdown data-title="Actions">...</bare-dropdown>`,
+		SnippetTag: `<bare-dropdown data-title="Actions">
+  <button type="button" class="btn" data-variant="outline" data-popover-trigger aria-haspopup="menu">Actions ▾</button>
+  <div popover="auto" role="menu">
+    <button type="button" class="bare-menu-item" role="menuitem">Duplicate</button>
+    <div class="bare-menu-separator"></div>
+    <button type="button" class="bare-menu-item" role="menuitem" data-variant="destructive" data-confirm-inline data-confirm-label="Sure? Click again">Delete</button>
+  </div>
+</bare-dropdown>`,
 		APIRows: []APIRow{
 			{"data-bare-dropdown", "boolean", "Turns wrapper into a responsive dropdown menu."},
 			{"data-popover-trigger", "boolean", "Marks the button that toggles the dropdown."},
@@ -370,7 +400,13 @@ var catalog = []Component{
     <button type="button" class="btn" data-size="sm" data-bare-close>Save</button>
   </div>
 </div>`,
-		SnippetTag: `<bare-popover data-responsive="true" data-title="Webhook">...</bare-popover>`,
+		SnippetTag: `<bare-popover data-responsive="true" data-title="Webhook">
+  <button type="button" class="btn" data-variant="outline" data-popover-trigger>Edit Webhook</button>
+  <div popover="auto" class="w-72 p-4 space-y-3">
+    <input class="input" type="url" placeholder="https://..." aria-label="Webhook URL" />
+    <button type="button" class="btn" data-size="sm" data-bare-close>Save</button>
+  </div>
+</bare-popover>`,
 		APIRows: []APIRow{
 			{"data-bare-popover / data-bare-picker-popover", "boolean", "Activates viewport-flipping Popover API container."},
 			{"data-responsive", `"true" | "false"`, "Switches to a mobile bottom sheet below 768px (default true on picker-popover)."},
@@ -432,7 +468,10 @@ var catalog = []Component{
   <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>
   <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>
 </div>`,
-		SnippetTag: `<bare-segmented-control data-mobile-select="true">...</bare-segmented-control>`,
+		SnippetTag: `<bare-segmented-control data-mobile-select="true" data-title="Billing">
+  <button type="button" role="tab" aria-selected="true" data-value="monthly">Monthly</button>
+  <button type="button" role="tab" aria-selected="false" data-value="yearly">Yearly</button>
+</bare-segmented-control>`,
 		APIRows: []APIRow{
 			{"data-bare-segmented-control", "boolean", "Enables gliding pill indicator and keyboard navigation."},
 			{"data-mobile-select", `"true"`, "Collapses into a single trigger + mobile sheet picker below 768px."},
@@ -542,7 +581,22 @@ var catalog = []Component{
     </div>
   </div>
 </dialog>`,
-		SnippetTag: `<bare-command id="spotlight" shortcut><dialog>...</dialog></bare-command>`,
+		SnippetTag: `<bare-command id="spotlight" shortcut>
+  <dialog>
+    <div class="bare-command-box">
+      <div class="bare-command-input-wrap">
+        <input class="bare-command-input" type="search" placeholder="Search commands..." aria-label="Search commands" />
+      </div>
+      <div class="bare-command-list">
+        <div class="bare-command-group">
+          <div class="bare-command-group-label">Actions</div>
+          <button type="button" class="bare-command-item" data-keywords="theme dark light">Toggle Theme</button>
+        </div>
+        <div data-command-empty hidden class="py-6 text-center text-xs text-muted-foreground">No results.</div>
+      </div>
+    </div>
+  </dialog>
+</bare-command>`,
 		APIRows: []APIRow{
 			{"data-bare-command", "boolean", "Activates live-filtered command palette behavior on <dialog>."},
 			{"data-shortcut", "boolean", "Binds global ⌘K / Ctrl+K shortcut to toggle the palette."},
@@ -621,7 +675,14 @@ var catalog = []Component{
   <div role="tabpanel" data-panel="overview">Overview panel</div>
   <div role="tabpanel" data-panel="code" hidden>Code panel</div>
 </div>`,
-		SnippetTag: `<bare-tabs>...</bare-tabs>`,
+		SnippetTag: `<bare-tabs>
+  <bare-segmented-control data-mobile-select="true">
+    <button type="button" role="tab" aria-selected="true" data-value="overview">Overview</button>
+    <button type="button" role="tab" aria-selected="false" data-value="code">Code</button>
+  </bare-segmented-control>
+  <div role="tabpanel" data-panel="overview">Overview panel</div>
+  <div role="tabpanel" data-panel="code" hidden>Code panel</div>
+</bare-tabs>`,
 		APIRows: []APIRow{
 			{"data-bare-tab-panels / data-bare-tabs", "boolean", "Connects tablist/segmented-control selection to [role=\"tabpanel\"] elements."},
 			{"data-panel", "string", "Matches the tab's data-value or aria-controls identifier."},
@@ -717,7 +778,7 @@ var catalog = []Component{
 <div class="bare-page-header">
   <div class="bare-page-header-left">Brand</div>
   <div class="bare-page-header-mid">Navigation</div>
-  <div class="bare-page-header-right"><button class="btn" data-size="sm">Action</button></div>
+  <div class="bare-page-header-right"><button type="button" class="btn" data-size="sm">Action</button></div>
 </div>`,
 		APIRows: []APIRow{
 			{"data-bare-scrolling-header", "boolean", "Toggles data-scrolled=\"true|false\" once window.scrollY crosses threshold."},
@@ -794,19 +855,19 @@ var catalog = []Component{
 		PreviewHTML: `<div class="w-full max-w-sm space-y-3">
   <div class="bare-input-wrap" data-bare-input-clear>
     <span class="bare-input-left">🔍</span>
-    <input class="input" type="text" value="barecn.kitze.io" placeholder="Search domain..." />
+    <input class="input" type="text" value="barecn.kitze.io" placeholder="Search domain..." aria-label="Domain" />
     <span class="bare-input-right">
       <button type="button" class="bare-input-clear" data-clear-btn aria-label="Clear">✕</button>
     </span>
   </div>
   <div class="bare-input-wrap">
     <span class="bare-input-left text-xs font-mono">https://</span>
-    <input class="input !pl-16" type="text" placeholder="your-app.com" />
+    <input class="input !pl-16" type="text" placeholder="your-app.com" aria-label="Website URL" />
   </div>
 </div>`,
 		SnippetAttr: `<div class="bare-input-wrap" data-bare-input-clear>
   <span class="bare-input-left">🔍</span>
-  <input class="input" type="text" value="barecn.kitze.io" />
+  <input class="input" type="text" value="barecn.kitze.io" aria-label="Domain" />
   <span class="bare-input-right">
     <button type="button" class="bare-input-clear" data-clear-btn aria-label="Clear">✕</button>
   </span>
@@ -885,13 +946,13 @@ var catalog = []Component{
 		Keywords:     "radio group choice option horizontal vertical form",
 		Responsive:   false,
 		PreviewHTML: `<div class="bare-radio-group" data-orientation="horizontal">
-  <label class="bare-radio-item"><input type="radio" class="input" name="c-plan" checked /><span>Hobby</span></label>
-  <label class="bare-radio-item"><input type="radio" class="input" name="c-plan" /><span>Pro</span></label>
-  <label class="bare-radio-item"><input type="radio" class="input" name="c-plan" /><span>Enterprise</span></label>
+  <label class="bare-radio-item"><input type="radio" class="input" name="c-plan" value="hobby" checked /><span>Hobby</span></label>
+  <label class="bare-radio-item"><input type="radio" class="input" name="c-plan" value="pro" /><span>Pro</span></label>
+  <label class="bare-radio-item"><input type="radio" class="input" name="c-plan" value="enterprise" /><span>Enterprise</span></label>
 </div>`,
 		SnippetAttr: `<div class="bare-radio-group" data-orientation="horizontal">
-  <label class="bare-radio-item"><input type="radio" class="input" name="plan" checked /><span>Hobby</span></label>
-  <label class="bare-radio-item"><input type="radio" class="input" name="plan" /><span>Pro</span></label>
+  <label class="bare-radio-item"><input type="radio" class="input" name="plan" value="hobby" checked /><span>Hobby</span></label>
+  <label class="bare-radio-item"><input type="radio" class="input" name="plan" value="pro" /><span>Pro</span></label>
 </div>`,
 		APIRows: []APIRow{
 			{".bare-radio-group", "CSS class", "Flex container for native radio options."},
@@ -916,10 +977,10 @@ var catalog = []Component{
   <button type="button" class="btn bare-btn" data-color="violet">Violet</button>
   <button type="button" class="btn bare-btn" data-color="amber">Amber</button>
   <button type="button" class="btn bare-btn" data-color="rose">Rose</button>
-  <button type="button" class="btn bare-btn" data-loading="true">Deploying...</button>
+  <button type="button" class="btn bare-btn" data-loading="true" disabled>Deploying...</button>
 </div>`,
 		SnippetAttr: `<button type="button" class="btn bare-btn" data-color="violet">Deploy</button>
-<button type="button" class="btn bare-btn" data-loading="true">Saving...</button>`,
+<button type="button" class="btn bare-btn" data-loading="true" disabled>Saving...</button>`,
 		APIRows: []APIRow{
 			{".btn.bare-btn", "CSS class", "Enhanced button with tactile press scale and color/loading support."},
 			{"data-color", `"blue" | "emerald" | "violet" | "amber" | "rose"`, "Semantic button color palette."},
@@ -1151,7 +1212,7 @@ var catalog = []Component{
 		Responsive:   false,
 		PreviewHTML: `<div class="flex flex-wrap items-center gap-3">
   <button type="button" class="bare-polar-btn bare-btn" onclick="barecn.toast({title:'Opening checkout...', category:'success'})">Buy License — $29</button>
-  <button type="button" class="bare-polar-btn bare-btn" data-loading="true">Redirecting...</button>
+  <button type="button" class="bare-polar-btn bare-btn" data-loading="true" disabled>Redirecting...</button>
 </div>`,
 		SnippetAttr: `<button type="button" class="bare-polar-btn bare-btn">Buy License — $29</button>`,
 		APIRows: []APIRow{

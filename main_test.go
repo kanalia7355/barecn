@@ -208,4 +208,84 @@ func TestRoutesAndAssets(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("405 method not allowed sets Allow header", func(t *testing.T) {
+		for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(method, "https://barecn.kitze.io/c/responsive-dialog", nil))
+			if rec.Code != http.StatusMethodNotAllowed {
+				t.Errorf("%s /c/responsive-dialog status = %d, want 405", method, rec.Code)
+			}
+			if got := rec.Header().Get("Allow"); got != "GET, HEAD" {
+				t.Errorf("%s /c/responsive-dialog Allow = %q, want %q", method, got, "GET, HEAD")
+			}
+
+			recReg := httptest.NewRecorder()
+			h.ServeHTTP(recReg, httptest.NewRequest(method, "https://barecn.kitze.io/r/registry.json", nil))
+			if recReg.Code != http.StatusMethodNotAllowed {
+				t.Errorf("%s /r/registry.json status = %d, want 405", method, recReg.Code)
+			}
+			if got := recReg.Header().Get("Allow"); got != "GET, HEAD, OPTIONS" {
+				t.Errorf("%s /r/registry.json Allow = %q, want %q", method, got, "GET, HEAD, OPTIONS")
+			}
+		}
+	})
+
+	t.Run("catalog snippets are complete, accessible, and properly labeled", func(t *testing.T) {
+		for _, c := range catalog {
+			if c.SnippetTag != "" && strings.Contains(c.SnippetTag, ">...<") {
+				t.Errorf("component %s has placeholder-only SnippetTag: %s", c.Slug, c.SnippetTag)
+			}
+		}
+
+		// RadioGroup inputs must have distinct values
+		rg, _, ok := findComponent("radio-group")
+		if !ok {
+			t.Fatal("radio-group not found")
+		}
+		if !strings.Contains(rg.SnippetAttr, `value="hobby"`) || !strings.Contains(rg.SnippetAttr, `value="pro"`) {
+			t.Errorf("radio-group snippet missing explicit values: %s", rg.SnippetAttr)
+		}
+
+		// Input snippet must include accessible label
+		inp, _, ok := findComponent("input")
+		if !ok {
+			t.Fatal("input not found")
+		}
+		if !strings.Contains(inp.SnippetAttr, `aria-label=`) {
+			t.Errorf("input snippet missing aria-label: %s", inp.SnippetAttr)
+		}
+
+		// PageHeader snippet button must have explicit type="button"
+		hdr, _, ok := findComponent("scrolling-header")
+		if !ok {
+			t.Fatal("scrolling-header not found")
+		}
+		if strings.Contains(hdr.SnippetAttr, `<button class="btn"`) {
+			t.Errorf("scrolling-header snippet button missing type=button")
+		}
+
+		// JS-only component pages render "Copy JS", HTML pages render "Copy HTML", and sidebar includes .Name
+		for _, tc := range []struct {
+			slug      string
+			wantLabel string
+		}{
+			{"ui-alert", "Copy JS"},
+			{"toast", "Copy JS"},
+			{"responsive-dialog", "Copy HTML"},
+		} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "https://barecn.kitze.io/c/"+tc.slug, nil))
+			body := rec.Body.String()
+			if !strings.Contains(body, tc.wantLabel) {
+				t.Errorf("/c/%s missing expected copy button label %q", tc.slug, tc.wantLabel)
+			}
+			if !strings.Contains(body, `data-search-text="ResponsiveDropdownMenu `) {
+				t.Errorf("/c/%s sidebar missing canonical component Name in data-search-text", tc.slug)
+			}
+			if !strings.Contains(body, `role="group" aria-label="Package runner"`) {
+				t.Errorf("/c/%s package runner missing accessible button group semantics", tc.slug)
+			}
+		}
+	})
 }

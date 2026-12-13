@@ -107,13 +107,13 @@
             </summary>
             <div class="space-y-0.5 pb-1">
               <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-dialog" data-nav-id="comp-responsive-drawer" data-search-text="responsive dialog bottom drawer modal sheet">ResponsiveDialog</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-dropdown-menu" data-nav-id="comp-dropdown" data-search-text="responsive dropdown menu delete confirm inline">DropdownMenu</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-context-menu" data-nav-id="comp-context-menu" data-search-text="responsive context menu right click long press">ContextMenu</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-select" data-nav-id="comp-select" data-search-text="responsive simple select listbox searchable">ResponsiveSelect</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/advanced-select" data-nav-id="comp-multi-select" data-search-text="advanced multi select chips tags">AdvancedSelect</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/picker-popover" data-nav-id="comp-popover" data-search-text="picker responsive simple popover">PickerPopover</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/simple-tooltip" data-nav-id="comp-tooltip" data-search-text="simple conditional tooltip help info circle">SimpleTooltip</a>
-              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-segmented-control" data-nav-id="comp-segmented-control" data-search-text="responsive segmented control tabs pill">SegmentedControl</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-dropdown-menu" data-nav-id="comp-dropdown" data-search-text="ResponsiveDropdownMenu responsive dropdown menu delete confirm inline">DropdownMenu</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-context-menu" data-nav-id="comp-context-menu" data-search-text="ResponsiveContextMenu responsive context menu right click long press">ContextMenu</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-select" data-nav-id="comp-select" data-search-text="ResponsiveSelect responsive simple select listbox searchable">ResponsiveSelect</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/advanced-select" data-nav-id="comp-multi-select" data-search-text="AdvancedSelect advanced multi select chips tags">AdvancedSelect</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/picker-popover" data-nav-id="comp-popover" data-search-text="PickerPopover picker responsive simple popover">PickerPopover</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/simple-tooltip" data-nav-id="comp-tooltip" data-search-text="SimpleTooltip simple conditional tooltip help info circle">SimpleTooltip</a>
+              <a class="docs-nav-link docs-nav-sublink" href="/c/responsive-segmented-control" data-nav-id="comp-segmented-control" data-search-text="ResponsiveSegmentedControl responsive segmented control tabs pill">SegmentedControl</a>
             </div>
           </details>
 
@@ -1267,7 +1267,7 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
                 <button type="button" class="btn bare-btn" data-color="violet" data-size="sm">Violet</button>
                 <button type="button" class="btn bare-btn" data-color="amber" data-size="sm">Amber</button>
                 <button type="button" class="btn bare-btn" data-color="rose" data-size="sm">Rose</button>
-                <button type="button" class="btn bare-btn" data-size="sm" id="btn-loading-demo" onclick="var b=this; b.dataset.loading='true'; setTimeout(function(){ delete b.dataset.loading; barecn.toast({title:'Done', category:'success'}); }, 1200);">
+                <button type="button" class="btn bare-btn" data-size="sm" id="btn-loading-demo" onclick="if (this.disabled) return; var b=this; b.disabled=true; b.dataset.loading='true'; setTimeout(function(){ delete b.dataset.loading; b.disabled=false; barecn.toast({title:'Done', category:'success'}); }, 1200);">
                   Click to Load
                 </button>
               </div>
@@ -1807,18 +1807,21 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
 
       function fallbackCopy(text) {
         return new Promise(function (resolve, reject) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
           try {
-            var ta = document.createElement("textarea");
-            ta.value = text;
-            ta.style.position = "fixed";
-            ta.style.opacity = "0";
-            document.body.appendChild(ta);
             ta.select();
-            document.execCommand("copy");
-            ta.remove();
+            if (!document.execCommand("copy")) {
+              throw new Error("Copy failed");
+            }
             resolve();
           } catch (err) {
             reject(err);
+          } finally {
+            ta.remove();
           }
         });
       }
@@ -1865,7 +1868,16 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
       function copyFullAgentInstructions(btn) {
         var ready = FULL_AGENT_SPEC
           ? Promise.resolve(FULL_AGENT_SPEC)
-          : fetch("/llms-full.txt").then(function (r) { return r.text(); }).then(function (t) { FULL_AGENT_SPEC = t; return t; });
+          : fetch("/llms-full.txt")
+              .then(function (r) {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.text();
+              })
+              .then(function (t) {
+                if (!t.trim()) throw new Error("Empty agent specification");
+                FULL_AGENT_SPEC = t;
+                return t;
+              });
         ready
           .then(function (txt) { return writeClipboard(txt); })
           .then(function () {
@@ -2299,13 +2311,13 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
           title: "LabeledCheckbox, LabeledSwitch & RadioGroup",
           behavior: "Native HTML checkbox, role=\"switch\", and radio inputs styled with barecn and aligned label wrappers.",
           api: "Classes: .bare-labeled-control, .bare-radio-group[data-orientation=\"horizontal\"], .bare-radio-item.",
-          attr: '<label class="bare-labeled-control"><input type="checkbox" class="input" checked /><span>Enable</span></label>\n<label class="bare-labeled-control"><input type="checkbox" class="input" role="switch" checked /><span>Dark mode</span></label>\n<div class="bare-radio-group" data-orientation="horizontal">\n  <label class="bare-radio-item"><input type="radio" class="input" name="plan" checked /><span>Free</span></label>\n</div>'
+          attr: '<label class="bare-labeled-control"><input type="checkbox" class="input" checked /><span>Enable</span></label>\n<label class="bare-labeled-control"><input type="checkbox" class="input" role="switch" checked /><span>Dark mode</span></label>\n<div class="bare-radio-group" data-orientation="horizontal">\n  <label class="bare-radio-item"><input type="radio" class="input" name="plan" value="free" checked /><span>Free</span></label>\n  <label class="bare-radio-item"><input type="radio" class="input" name="plan" value="pro" /><span>Pro</span></label>\n</div>'
         },
         "custom-button": {
           title: "CustomButton",
           behavior: "Extends barecn .btn with semantic data-color variants (blue, emerald, violet, amber, rose) and pure-CSS data-loading=\"true\" spinner.",
           api: "Classes: .btn.bare-btn. Attributes: data-color, data-loading=\"true\", data-size=\"xs|sm|default|lg\".",
-          attr: '<button type="button" class="btn bare-btn" data-color="violet">Deploy</button>\n<button type="button" class="btn bare-btn" data-loading="true">Saving...</button>'
+          attr: '<button type="button" class="btn bare-btn" data-color="violet">Deploy</button>\n<button type="button" class="btn bare-btn" data-loading="true" disabled>Saving...</button>'
         },
         "badges": {
           title: "CustomBadge & ProBadge",
@@ -2416,6 +2428,8 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
           writeClipboard(data.attr).then(function () {
             flashButton(copyHtmlBtn, "Copied");
             window.barecn?.toast({ title: "Copied " + data.title, category: "success" });
+          }).catch(function () {
+            window.barecn?.toast({ title: "Could not copy " + data.title, category: "error" });
           });
         });
 
@@ -2423,6 +2437,8 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
           writeClipboard(buildBotSpec(key, data)).then(function () {
             flashButton(copyBotBtn, "Copied");
             window.barecn?.toast({ title: "Copied agent spec for " + data.title, category: "success" });
+          }).catch(function () {
+            window.barecn?.toast({ title: "Could not copy agent spec", category: "error" });
           });
         });
 
@@ -2435,12 +2451,14 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
           if (data.tag) {
             var tabs = document.createElement("div");
             tabs.className = "code-tab-group";
+            tabs.setAttribute("role", "group");
+            tabs.setAttribute("aria-label", "Snippet syntax");
             var bAttr = document.createElement("button");
-            bAttr.type = "button"; bAttr.className = "code-tab-btn"; bAttr.textContent = "data-bare-*"; bAttr.setAttribute("aria-selected", "true");
+            bAttr.type = "button"; bAttr.className = "code-tab-btn"; bAttr.textContent = "data-bare-*"; bAttr.setAttribute("aria-pressed", "true");
             var bTag = document.createElement("button");
-            bTag.type = "button"; bTag.className = "code-tab-btn"; bTag.textContent = "<bare-*>"; bTag.setAttribute("aria-selected", "false");
-            bAttr.addEventListener("click", function () { mode = "attr"; bAttr.setAttribute("aria-selected", "true"); bTag.setAttribute("aria-selected", "false"); codeEl.textContent = data.attr; });
-            bTag.addEventListener("click", function () { mode = "tag"; bTag.setAttribute("aria-selected", "true"); bAttr.setAttribute("aria-selected", "false"); codeEl.textContent = data.tag; });
+            bTag.type = "button"; bTag.className = "code-tab-btn"; bTag.textContent = "<bare-*>"; bTag.setAttribute("aria-pressed", "false");
+            bAttr.addEventListener("click", function () { mode = "attr"; bAttr.setAttribute("aria-pressed", "true"); bTag.setAttribute("aria-pressed", "false"); codeEl.textContent = data.attr; });
+            bTag.addEventListener("click", function () { mode = "tag"; bTag.setAttribute("aria-pressed", "true"); bAttr.setAttribute("aria-pressed", "false"); codeEl.textContent = data.tag; });
             tabs.append(bAttr, bTag);
             toolbar.appendChild(tabs);
           } else {
@@ -2453,7 +2471,9 @@ npx shadcn@latest add https://barecn.kitze.io/r/barecn.json</code></pre>
           copyBtn.type = "button"; copyBtn.className = "btn docs-copy-btn"; copyBtn.dataset.variant = "outline"; copyBtn.dataset.size = "xs"; copyBtn.textContent = "Copy";
           copyBtn.addEventListener("click", function () {
             var text = mode === "tag" && data.tag ? data.tag : data.attr;
-            writeClipboard(text).then(function () { flashButton(copyBtn, "Copied"); });
+            writeClipboard(text).then(function () { flashButton(copyBtn, "Copied"); }).catch(function () {
+              window.barecn?.toast({ title: "Copy failed", category: "error" });
+            });
           });
           toolbar.appendChild(copyBtn);
           var pre = document.createElement("pre");

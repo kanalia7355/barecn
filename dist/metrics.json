@@ -19,11 +19,11 @@
   },
   {
     "file": "demo.min.css (with showcase utilities)",
-    "raw": "298.18 KB (305334 B)",
-    "gzip": "32.32 KB (33094 B)",
-    "brotli": "25.97 KB (26593 B)",
-    "rawBytes": 305334,
-    "gzipBytes": 33094,
-    "brotliBytes": 26593
+    "raw": "298.21 KB (305367 B)",
+    "gzip": "32.33 KB (33103 B)",
+    "brotli": "26.01 KB (26636 B)",
+    "rawBytes": 305367,
+    "gzipBytes": 33103,
+    "brotliBytes": 26636
   }
 ]

@@ -124,7 +124,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
             </summary>
             <div class="space-y-0.5 pb-1">
               {{range .Components}}
-              <a class="docs-nav-link docs-nav-sublink{{if eq .Slug $.Component.Slug}} docs-nav-active{{end}}" href="/c/{{.Slug}}"{{if eq .Slug $.Component.Slug}} aria-current="page"{{end}} data-search-text="{{.Keywords}}">{{.ShortName}}</a>
+              <a class="docs-nav-link docs-nav-sublink{{if eq .Slug $.Component.Slug}} docs-nav-active{{end}}" href="/c/{{.Slug}}"{{if eq .Slug $.Component.Slug}} aria-current="page"{{end}} data-search-text="{{.Name}} {{.Keywords}}">{{.ShortName}}</a>
               {{end}}
             </div>
           </details>
@@ -213,10 +213,10 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
         <!-- shadcn CLI Install Bar -->
         <section class="rounded-xl border border-border bg-card p-4 space-y-3" aria-label="Install with shadcn CLI">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="code-tab-group" role="tablist" aria-label="Package runner">
-              <button type="button" class="code-tab-btn" role="tab" aria-selected="true" data-pm="npx">npx</button>
-              <button type="button" class="code-tab-btn" role="tab" aria-selected="false" data-pm="pnpm">pnpm</button>
-              <button type="button" class="code-tab-btn" role="tab" aria-selected="false" data-pm="bunx">bunx</button>
+            <div class="code-tab-group" role="group" aria-label="Package runner">
+              <button type="button" class="code-tab-btn" aria-pressed="true" data-pm="npx">npx</button>
+              <button type="button" class="code-tab-btn" aria-pressed="false" data-pm="pnpm">pnpm</button>
+              <button type="button" class="code-tab-btn" aria-pressed="false" data-pm="bunx">bunx</button>
             </div>
             <button type="button" id="btn-copy-cli" class="btn docs-copy-btn" data-variant="outline" data-size="xs">
               <span data-copy-label>Copy Command</span>
@@ -247,16 +247,16 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="btn-copy-html" class="btn docs-copy-btn" data-variant="outline" data-size="xs">
-                  <span data-copy-label>Copy HTML</span>
+                  <span data-copy-label>{{if eq .Component.SnippetLanguage "js"}}Copy JS{{else}}Copy HTML{{end}}</span>
                 </button>
                 <button type="button" id="btn-copy-bot" class="btn docs-copy-btn" data-variant="outline" data-size="xs">
                   <span data-copy-label>Copy for Bot</span>
                 </button>
               </div>
               {{if .Component.SnippetTag}}
-              <div class="code-tab-group">
-                <button type="button" id="tab-attr" class="code-tab-btn" aria-selected="true">data-bare-*</button>
-                <button type="button" id="tab-tag" class="code-tab-btn" aria-selected="false">&lt;bare-*&gt;</button>
+              <div class="code-tab-group" role="group" aria-label="Snippet syntax">
+                <button type="button" id="tab-attr" class="code-tab-btn" aria-pressed="true">data-bare-*</button>
+                <button type="button" id="tab-tag" class="code-tab-btn" aria-pressed="false">&lt;bare-*&gt;</button>
               </div>
               {{end}}
             </div>
@@ -371,6 +371,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
   <script>
     (function () {
       var SLUG = "{{.Component.Slug}}";
+      var SNIPPET_LANG = "{{.Component.SnippetLanguage}}";
       var SNIPPET_DATA = {{.SnippetJSON}};
       var BOT_SPEC = {{.BotSpecJSON}};
 
@@ -381,7 +382,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
         return fallbackCopy(text);
       }
       function fallbackCopy(text) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
           var ta = document.createElement("textarea");
           ta.value = text;
           ta.style.position = "fixed";
@@ -391,10 +392,12 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
             ta.select();
             var ok = document.execCommand("copy");
             if (!ok) throw new Error("Copy failed");
+            resolve();
+          } catch (err) {
+            reject(err);
           } finally {
             ta.remove();
           }
-          resolve();
         });
       }
       function flashBtn(btn, label) {
@@ -418,7 +421,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
       };
       document.querySelectorAll("[data-pm]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          document.querySelectorAll("[data-pm]").forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+          document.querySelectorAll("[data-pm]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
           if (cliEl) cliEl.textContent = cmds[btn.dataset.pm] || cmds.npx;
         });
       });
@@ -427,6 +430,8 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
         copyText(cliEl ? cliEl.textContent : cmds.npx).then(function () {
           flashBtn(btn, "Copied");
           window.barecn?.toast({ title: "Copied shadcn CLI command", category: "success" });
+        }).catch(function () {
+          window.barecn?.toast({ title: "Could not copy command", category: "error" });
         });
       });
 
@@ -437,21 +442,23 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
       var tabTag = document.getElementById("tab-tag");
       tabAttr?.addEventListener("click", function () {
         activeCode = SNIPPET_DATA.attr;
-        tabAttr.setAttribute("aria-selected", "true");
-        tabTag?.setAttribute("aria-selected", "false");
+        tabAttr.setAttribute("aria-pressed", "true");
+        tabTag?.setAttribute("aria-pressed", "false");
         if (codeBlock) codeBlock.textContent = activeCode;
       });
       tabTag?.addEventListener("click", function () {
         activeCode = SNIPPET_DATA.tag;
-        tabTag.setAttribute("aria-selected", "true");
-        tabAttr?.setAttribute("aria-selected", "false");
+        tabTag.setAttribute("aria-pressed", "true");
+        tabAttr?.setAttribute("aria-pressed", "false");
         if (codeBlock) codeBlock.textContent = activeCode;
       });
       document.getElementById("btn-copy-html")?.addEventListener("click", function () {
         var btn = this;
         copyText(activeCode).then(function () {
           flashBtn(btn, "Copied");
-          window.barecn?.toast({ title: "Copied HTML snippet", category: "success" });
+          window.barecn?.toast({ title: SNIPPET_LANG === "js" ? "Copied JS snippet" : "Copied HTML snippet", category: "success" });
+        }).catch(function () {
+          window.barecn?.toast({ title: "Could not copy snippet", category: "error" });
         });
       });
       document.getElementById("btn-copy-bot")?.addEventListener("click", function () {
@@ -459,6 +466,8 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
         copyText(BOT_SPEC).then(function () {
           flashBtn(btn, "Copied");
           window.barecn?.toast({ title: "Copied agent spec", category: "success" });
+        }).catch(function () {
+          window.barecn?.toast({ title: "Could not copy agent spec", category: "error" });
         });
       });
 
@@ -469,6 +478,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
             if (!r.ok) throw new Error("Failed to fetch agent spec: " + r.status);
             return r.text();
           }).then(function (txt) {
+            if (!txt.trim()) throw new Error("Empty agent specification");
             return copyText(txt);
           }).then(function () {
             flashBtn(btn, "Copied");
@@ -545,6 +555,7 @@ var componentPageTmpl = template.Must(template.New("component").Parse(`<!DOCTYPE
 func handleComponentPage(cssHash, jsHash, metricsHash string, sponsors *sponsorsStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
